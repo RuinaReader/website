@@ -1,5 +1,5 @@
-"""Makes the pictures of the app from screenshots: tools/screenshots.py <folder with home, shelf, page and tape.png>
-The reels of the cassette become a picture of their own, so that they can turn."""
+"""Prepares the app screenshots for the website: tools/screenshots.py <folder with home, shelf, page and tape.png>
+It also cuts out a cassette reel as its own image, so the reels can turn on the page."""
 import sys
 import numpy as np
 from PIL import Image, ImageFilter

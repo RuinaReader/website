@@ -10,14 +10,14 @@
 <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>
-  // Before anything is shown: the opening is only for the first visit, and not for people who don't want things to move
+  // Runs before anything is drawn. The intro only plays on the first visit, and never if animations are turned off
   document.documentElement.classList.add("js");
   try {
     const asked = new URLSearchParams(location.search).has("opening");
     if (asked || (!localStorage.getItem("ruina-opening") && !matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       document.documentElement.classList.add("opening");
     }
-  } catch { /* Without storage it would come every time, so it doesn't come at all */ }
+  } catch { /* Without storage it would play on every visit, so skip it */ }
 </script>
 </head>
 <body>
@@ -28,13 +28,13 @@
   <div class="intro">
     <h1><span>Ruina</span><canvas aria-hidden="true"></canvas></h1>
     <p>An e-book reader for Android.<br>Free and open source.</p>
-    <a class="get" href="https://github.com/syulze/ruina/releases">Download the beta <small>For Android 6 and newer</small></a>
+    <a class="get" href="https://github.com/syulze/ruina/releases">Download the beta <small>On GitHub, for Android 6 and newer</small></a>
   </div>
   <div class="stories">
     <p class="story now"><span class="told">Late one evening</span> <span>someone set out with a lantern</span> <span>to find a quiet place to read.</span></p>
     <p class="story"><span>Over the hill,</span> <span>past the last of the trees,</span> <span>somebody had left a light on.</span></p>
     <p class="story"><span>Shh. They’re reading.</span></p>
-    <p class="hint" aria-hidden="true">Tap ahead to walk on</p>
+    <p class="hint" aria-hidden="true">Click or tap ahead to keep walking</p>
   </div>
 </header>
 
@@ -42,26 +42,26 @@
   <section class="library">
     <h2>Take one off the shelf</h2>
     <ul class="shelf">
-      <li><button type="button" data-book="formats" data-title="Every|Format" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Every Format</span></button>
-        <div class="inside"><h3>Every Format</h3><p>EPUB, <span class="lining">FB2</span>, MOBI, DOCX, ODT, RTF, TXT, HTML, Markdown and more.</p><p>PDF works too, but it is still an experiment.</p></div></li>
+      <li><button type="button" data-book="formats" data-title="Many|Formats" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Many Formats</span></button>
+        <div class="inside"><h3>Many Formats</h3><p>EPUB, <span class="lining">FB2</span>, MOBI, DOCX, ODT, RTF, TXT, HTML, Markdown and more.</p><p>PDF works too, but it’s still experimental.</p></div></li>
       <li><button type="button" data-book="series" data-title="Volume|One" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Volume One</span></button>
-        <div class="inside"><h3>Volume One</h3><p>And where is Volume Two? Right behind it. Ruina suggests which books belong to a series, and you decide.</p><p>You can also choose the picture that a series shows on the shelf.</p></div></li>
-      <li><button type="button" data-book="listen" data-title="Read|to me" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Read to me</span></button>
-        <div class="inside"><h3>Read to me</h3><p>Ruina reads your books aloud, and marks the sentence it is at.</p><p>It plays your audiobooks too.</p></div></li>
+        <div class="inside"><h3>Volume One</h3><p>And where is Volume Two? Right behind it. Ruina suggests which books belong to a series, and you decide.</p><p>You can also pick the picture a series shows on the shelf.</p></div></li>
+      <li><button type="button" data-book="listen" data-title="Read|to Me" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Read to Me</span></button>
+        <div class="inside"><h3>Read to Me</h3><p>Ruina reads your books aloud and highlights each sentence as it goes.</p><p>It plays your audiobooks too.</p></div></li>
       <li><button type="button" data-book="devices" data-title="Phone &amp;|Tablet" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Phone &amp; Tablet</span></button>
-        <div class="inside"><h3>Phone &amp; Tablet</h3><p>Stop reading on one, go on with the other. Your page, notes and ratings come along. If the two disagree, Ruina asks you.</p><p>For now this needs another app, Syncthing. Soon it will be enough to scan a code.</p></div></li>
+        <div class="inside"><h3>Phone &amp; Tablet</h3><p>Stop reading on one, keep reading on the other. Your page, notes and ratings come with you. If the two don’t match, Ruina lets you choose.</p><p>For now, this needs another app called Syncthing. Soon you’ll just need to scan a code.</p></div></li>
       <li><button type="button" data-book="extensions" data-title="Extra|Pages" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Extra Pages</span></button>
-        <div class="inside"><h3>Extra Pages</h3><p>Extensions add buttons, voices and other things that Ruina doesn’t have by itself.</p><p>Each one has to say what it wants to do before you install it.</p></div></li>
+        <div class="inside"><h3>Extra Pages</h3><p>Extensions add buttons, voices and other things Ruina doesn’t have on its own.</p><p>Each one has to tell you what it wants to do before you install it.</p></div></li>
       <li><button type="button" data-book="nothing" data-title="Ads and|Tracking" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Ads and Tracking</span></button>
-        <div class="inside"><h3>Ads and Tracking</h3><p class="blank">This page is empty on purpose. There are no accounts either.</p></div></li>
+        <div class="inside"><h3>Ads and Tracking</h3><p class="blank">This page is blank on purpose. There are no accounts either.</p></div></li>
     </ul>
   </section>
 
   <section class="shots" tabindex="0" aria-label="Pictures of the app">
-    <figure><img src="images/home.webp" width="720" height="1520" loading="lazy" alt="Home in Ruina, with The Wind in the Willows open on page 11"><figcaption>Home has the book you are reading, and the sentence where you stopped.</figcaption></figure>
+    <figure><img src="images/home.webp" width="720" height="1520" loading="lazy" alt="The home screen in Ruina, showing The Wind in the Willows at page 11"><figcaption>The home screen shows the book you’re reading and the sentence where you stopped.</figcaption></figure>
     <figure><img src="images/shelf.webp" width="720" height="1520" loading="lazy" alt="A shelf of old books in Ruina"><figcaption>Frankenstein came without a cover, so Ruina bound it in blue.</figcaption></figure>
-    <figure><img src="images/page.webp" width="720" height="1520" loading="lazy" alt="The first page of The Wind in the Willows on cream paper"><figcaption>The page can have the whole screen. Font, size, margins and spacing are up to you.</figcaption></figure>
-    <figure><div class="tape"><img src="images/tape.webp" width="720" height="1520" loading="lazy" alt="The audiobook player in Ruina, a clear cassette with turning reels"><img class="wheel" src="images/wheel.webp" width="144" height="144" loading="lazy" alt=""><img class="wheel" src="images/wheel.webp" width="144" height="144" loading="lazy" alt=""></div><figcaption>Audiobooks play on a cassette, and the tape winds over as you listen.</figcaption></figure>
+    <figure><img src="images/page.webp" width="720" height="1520" loading="lazy" alt="The first page of The Wind in the Willows on cream paper"><figcaption>The page can fill the whole screen. Font, size, margins and spacing are up to you.</figcaption></figure>
+    <figure><div class="tape"><img src="images/tape.webp" width="720" height="1520" loading="lazy" alt="The audiobook player in Ruina, a clear cassette with turning reels"><img class="wheel" src="images/wheel.webp" width="144" height="144" loading="lazy" alt=""><img class="wheel" src="images/wheel.webp" width="144" height="144" loading="lazy" alt=""></div><figcaption>Audiobooks play on a cassette, and the tape winds from one reel to the other as you listen.</figcaption></figure>
   </section>
 
   <section class="colors">
@@ -76,9 +76,9 @@
   <p class="story">Over the hill, past the last of the trees, somebody had left a light on.</p>
 </section>
 <footer>
-  <a class="get" href="https://github.com/syulze/ruina/releases">Download the beta <small>For Android 6 and newer</small></a>
-  <p>A version for Linux is on the way. Ruina is free software under the <span class="lining">GPL 3</span>. It grew out of LxReader, which grew out of CoolReader.</p>
-  <p class="links"><a href="https://github.com/syulze/ruina">Source code</a> <a href="https://github.com/syulze/ruina/issues">Report a problem</a> <button type="button" id="again">See the opening again</button></p>
+  <a class="get" href="https://github.com/syulze/ruina/releases">Download the beta <small>On GitHub, for Android 6 and newer</small></a>
+  <p>A version for Linux is on the way. Ruina is free software under the <span class="lining">GPL 3</span> license. It grew out of LxReader, which grew out of CoolReader.</p>
+  <p class="links"><a href="https://github.com/syulze/ruina">Source code</a> <a href="https://github.com/syulze/ruina/issues">Report a problem</a> <button type="button" id="again">Replay the intro</button></p>
 </footer>
 
 <dialog id="open-book">

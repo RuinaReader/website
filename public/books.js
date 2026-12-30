@@ -46,7 +46,7 @@ const Binding = (() => {
     c.font = `${size}px Garamond`;
     lines.forEach((it, i) => c.fillText(it, w / 2, h * .487 + (i - (lines.length - 1) / 2) * size * 1.06));
 
-    // The groove along the spine: it makes a picture into a cover
+    // The groove along the spine: this is what makes it look like a real cover
     const hinge = c.createLinearGradient(0, 0, w, 0);
     for (const [at, color] of [
       [0, "#0000004d"], [.018, "#ffffff29"], [.045, "#ffffff08"], [.06, "#0000004d"], [.078, "#ffffff21"], [.11, "#ffffff00"],
@@ -92,7 +92,7 @@ function setUpShelf(isStill) {
   const dialog = document.getElementById("open-book"), book = dialog.querySelector(".tome");
   const [front, inner] = dialog.querySelectorAll(".lid canvas"), page = dialog.querySelector(".text");
 
-  // One book after the other, whenever there is time
+  // One book at a time, when the browser has time
   const buttons = [...document.querySelectorAll(".shelf button")], later = window.requestIdleCallback ?? ((it) => setTimeout(it, 30));
   const next = () => {
     const button = buttons.shift();
@@ -133,7 +133,7 @@ function setUpShelf(isStill) {
       dialog.classList.remove("shut");
       dialog.showModal();
       if (isStill()) return;
-      // It comes from its place on the shelf, and opens on the way
+      // The book comes from its place on the shelf and opens as it moves
       const lid = book.querySelector(".lid"), to = lid.getBoundingClientRect();
       const scale = from.width / to.width;
       book.animate(

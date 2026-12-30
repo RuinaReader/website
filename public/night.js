@@ -1,6 +1,6 @@
-// The picture book with which the app starts: somebody walks through the night with a lantern, to a house where the
-// light is on. It is StoryPlates of the app, made as wide as the window, and here it is one long way instead of six
-// pictures. A picture is 428 high; places along the way are those of the ground, and the camera moves over it.
+// The story from the app's first start (StoryPlates in the app): someone walks through the night with a lantern, to a
+// house where the light is on. The app shows six pictures. Here it is one long path, and the camera follows the walker.
+// The picture is 428 units high.
 "use strict";
 
 const HEIGHT = 428, GROUND = 330, WAVE = 9, LANTERN = 74, START = -30;
@@ -13,7 +13,7 @@ const limit = (value, least = 0, most = 1) => Math.min(most, Math.max(least, val
 const smooth = (value) => (value = limit(value), value * value * (3 - 2 * value));
 
 class Night {
-  /** @param isHome only the end of the way, with the house. Otherwise all of it. */
+  /** @param isHome show only the end of the path, with the house. Otherwise show all of it. */
   constructor(box, { isHome = false, isStill, onStep }) {
     Object.assign(this, { box, isHome, isStill, onStep, camera: 0, x: START, target: null, speed: 34 });
     this.sky = box.appendChild(document.createElement("canvas"));
@@ -34,7 +34,7 @@ class Night {
     if (!width || (width === this.shownWidth && height === this.shownHeight)) return;
     this.shownWidth = width;
     this.shownHeight = height;
-    // More dots than this can't be seen, but they can be felt
+    // More pixels than this make no visible difference, but they do make it slow
     const dots = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4e6 / (width * height)));
     this.scale = height / HEIGHT;
     this.width = width / this.scale;
@@ -75,7 +75,7 @@ class Night {
     this.paint();
   }
 
-  /** The camera stays with the walker, but does not leave the way. */
+  /** The camera follows the walker, but stops at both ends of the path. */
   follow() {
     this.camera = limit(this.x - this.width * .42, this.first, this.last);
   }
@@ -87,7 +87,7 @@ class Night {
     return ground + (this.floor - ground) * smooth(limit((x - this.house + 172) / 90) * limit((this.house + 236 - x) / 110));
   }
 
-  /** Whether there is something to read at this place: no star may look like a full stop. */
+  /** Is there text here? Then no star, because it would look like a full stop. */
   isCovered(x, y) {
     const box = this.box.getBoundingClientRect(), px = x * this.scale + box.left, py = y * this.scale + box.top;
     return this.texts.some((text) => {
@@ -105,11 +105,11 @@ class Night {
     c.fill();
   }
 
-  /** Everything that stays: the sky, and what is in it. */
+  /** The parts that don't move: the sky and everything in it. */
   paint() {
     if (!this.colors || !this.width) return;
     const c = this.sky.getContext("2d"), { sky, ground, moon, spot, star } = this.colors, w = this.width;
-    // The last picture comes out of the ground of the page above it
+    // The last picture fades in from the page above it
     c.fillStyle = ground;
     c.fillRect(0, 0, w, HEIGHT);
     sky.forEach((color, i) => this.hill(c, color, (x) => i || this.isHome ? (this.isHome ? 14 : 30) + i * 52 + Math.sin(x / 60 + i * 2) * 9 : 0));
@@ -135,7 +135,7 @@ class Night {
     this.paintWalker();
   }
 
-  /** What passes by. The hills in the distance do it more slowly. */
+  /** The parts that pass by. Hills further away move more slowly. */
   paintLand() {
     if (!this.colors || !this.width) return;
     const c = this.land.getContext("2d"), { far, near, ground } = this.colors, w = this.width, camera = this.camera;
@@ -146,7 +146,7 @@ class Night {
     this.moon.style.transform = `translate(${(x - 52) * this.scale}px, ${(y - 52) * this.scale}px)`;
 
     this.ridge(c, .22, 268, 20, far, 0, 0);
-    // The last of the trees are before the house
+    // The last trees stand before the house
     this.ridge(c, .5, 296, 15, near, this.isHome ? .4 : .62, this.isHome ? Infinity : this.last * .5 + w * .3);
     this.hill(c, ground, (x) => this.groundAt(x + camera));
     if (this.house - camera < w + 90) this.paintHouse(c);
@@ -234,7 +234,7 @@ class Night {
     c.fill();
     shape("#8C8574", "M-18,-1 H20 V4 H-18 Z");
 
-    // What didn't fit on the shelf
+    // The books that didn't fit on the shelf
     for (const [x, y, width, color] of [[-33, -4, 15, "#2F5E7A"], [-31.5, -8, 13, "#F0C26B"], [-32.5, -12, 12, "#40366F"]]) {
       shape(color, `M${x},${y} H${x + width} V${y + 4} H${x} Z`);
       shape(paper, `M${x + width - 1.5},${y + .9} H${x + width} V${y + 3.1} H${x + width - 1.5} Z`);
@@ -276,7 +276,7 @@ class Night {
     }
   }
 
-  /** It comes out of the chimney in puffs, which grow, drift away and are gone. */
+  /** The smoke comes out of the chimney in puffs that grow, drift away and fade. */
   paintSmoke(c) {
     const count = this.isNarrow ? 4 : 6, rise = this.isNarrow ? 24 : 50;
     c.fillStyle = "#F3EAD3";
@@ -354,14 +354,14 @@ class Night {
     return this.gone < .5 && Math.abs(x - this.x - this.facing * 4) < 20 && y > ground - 68 && y < ground + 8;
   }
 
-  /** They like it. */
+  /** Hearts for the walker. */
   pet() {
     this.hop = this.hop > 0 ? this.hop : .001;
     this.hearts.push({ x: this.x + this.facing * 2, y: this.groundAt(this.x) - 66, age: 0, turn: this.hearts.length * 2.1 });
     this.wake();
   }
 
-  /** Goes to a place. The way ends behind the door of the house, and from there it goes back out again. */
+  /** Walks to x. The path ends inside the house, and tapping outside brings the walker back out. */
   walk(x, speed = 56) {
     this.target = limit(x, 12, this.doorway);
     this.isEntering = this.target > this.house - 40 * this.size;
@@ -371,7 +371,7 @@ class Night {
     this.wake();
   }
 
-  /** Is there already. */
+  /** Puts the walker there right away, without walking. */
   arrive(x, isInside = false) {
     Object.assign(this, { x, target: x, isEntering: isInside, pace: 0, door: +isInside, gone: +isInside, facing: 1 });
     this.follow();
@@ -380,14 +380,14 @@ class Night {
     this.onStep?.(this);
   }
 
-  /** What has changed after some time. */
+  /** Moves everything forward by some seconds. */
   step(seconds) {
     this.time += seconds;
     if (this.held) this.walk(this.held[0] + this.camera, 64);
     const way = this.target === null ? 0 : this.target - this.x, isThere = Math.abs(way) < .6;
-    // Somebody who comes out waits for the door
+    // When they come out, they wait for the door first
     const isOut = this.isEntering || this.gone <= .5;
-    // The legs come together when it stops
+    // Bring their legs together when they stop
     this.pace += ((isThere || !isOut ? 0 : 1) - this.pace) * Math.min(1, seconds * 9);
     if (!isThere && isOut) {
       this.facing = Math.sign(way);
@@ -408,7 +408,7 @@ class Night {
     this.onStep?.(this);
   }
 
-  /** It only draws what is on the screen, and nothing if nothing moves. */
+  /** Only draws when the picture is on the screen and something moves. */
   wake() {
     if (this.running || !this.isSeen || !this.isAwake) return;
     this.running = true;
@@ -416,7 +416,7 @@ class Night {
     const frame = (now) => {
       const seconds = last ? Math.min((now - last) / 1000, .05) : 0;
       last = now;
-      // With turned off animations a heart still comes, but it stays where it is
+      // With animations off, a heart still appears, but it doesn't move
       this.step(seconds);
       // Smoke doesn't need every frame
       if (this.isBusy || now - drawn > 45) { this.paintWalker(); drawn = now; }

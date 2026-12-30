@@ -1,11 +1,11 @@
-// The very first visit: the book of the icon is still whole. A corner breaks off its page and turns to gold, the corner
-// breaks into pieces, and between the pieces is the way into the page. It is FirstStartScene of the app.
-// All places are those in the drawing of the icon, all times are milliseconds.
+// The intro on the first visit (FirstStartScene in the app): the book from the icon is still whole. A corner breaks off
+// and turns to gold, then it breaks into pieces, and we fly between them into the page.
+// Positions match the drawing of the icon, and times are in milliseconds.
 "use strict";
 
 const Opening = (() => {
   const APPEAR = 160, CURLS = 520, CRACK = 1250, CRACKED = 1530, BREAK = 1600, FINISHED = 2670, EXIT = 1700;
-  // The parts of the way to the corner after which it begins to crack, and falls apart
+  // How far we are on the way to the corner (0 to 1) when it starts to crack, and when it falls apart
   const SPLIT = .2, APART = .56, CRACK_WIDTH = .28;
   const MIDDLE = [54.5, 56], STAR = [28, 71.4], HIT = [84, 34.6], SIDE = [-1.1, 1.5];
   const RINGS = [[5, 3.2], [9, 8.6]];
@@ -81,7 +81,7 @@ const Opening = (() => {
       c.setTransform(dots, 0, 0, dots, 0, 0);
       paintGlow();
       unit = Math.min(width * .7, height * .42) / 74;
-      // How large the corner has to be until nothing but it is on the screen
+      // How large the corner must get to fill the whole screen
       farthest = 1.05 * Math.max(unit, ...corners.map(([x, y]) => Math.min(
         width / 2 / Math.max(Math.abs(x - HIT[0]), .01), height / 2 / Math.max(Math.abs(y - HIT[1]), .01)
       )));
@@ -98,7 +98,7 @@ const Opening = (() => {
       g.fillRect(0, 0, w, h);
     }
 
-    /** The corner in pieces: each has the part of it that is nearest to its own middle. */
+    /** The corner in pieces. Each piece is the area closest to its own center. */
     function breakUp() {
       const middles = RINGS.flatMap(([count, radius], ring) => Array.from({ length: count }, (_, i) => {
         const angle = (i + .28 * Math.sin(i * 2.4 + ring * 1.7)) / count * 2 * Math.PI + ring * .5;
@@ -157,7 +157,7 @@ const Opening = (() => {
       c.globalAlpha = 1;
       c.lineWidth = 1.35;
       const written = progress(now, CURLS, 700);
-      // The small one of a page begins when the pen of the large one is past it
+      // The small curl on each page starts once the large one has passed it
       curls.forEach((curl, i) => part(curl, easeOut(i % 2 ? progress(written, .3, .7) : progress(written, 0, .85))));
       if (!broken) {
         // Slowly at first. Then it holds for a moment, before it gives way
@@ -192,10 +192,10 @@ const Opening = (() => {
       });
     }
 
-    /** The corner comes off the page, and gets its place, its shape and its color on the way. */
+    /** The corner comes off the page, and changes its place, shape and color as it moves. */
     function drawCorner(now) {
       if (now < BREAK) return;
-      // It is off with the first frame, or the page would look whole again for a moment
+      // It has to come off in the very first frame, or the page would look whole again for a moment
       const way = progress(now, BREAK - 45, 450), back = way - 1;
       const golden = easeInOut(progress(way, .05, .6));
       const at = cornerInIcon.map((to, i) => mix(cornerInPage[i], to, 1 + 2.6 * back ** 3 + 1.6 * back ** 2));
@@ -213,7 +213,7 @@ const Opening = (() => {
       });
     }
 
-    /** Toward the reader and out of the way, the ones in the middle faster. */
+    /** The pieces fly toward us and off the screen, the middle ones faster. */
     function place(shard, away) {
       const dx = shard.x - HIT[0], dy = shard.y - HIT[1], far = Math.max(Math.hypot(dx, dy), .1), way = away * shard.speed;
       c.translate(shard.x + dx / far * way * 7 + dx * way * .7, shard.y + dy / far * way * 7 + dy * way * .7);
@@ -228,7 +228,7 @@ const Opening = (() => {
       if (apart <= 0) {
         inside(() => { c.translate(...SIDE); fill(piece, goldSide); });
         fill(piece, gold.color);
-        // The pieces don't have it any more
+        // This line fades out just before the corner breaks apart
         c.globalAlpha = 1 - progress(exit, APART - .16, .16);
         stroke(edges[2].path, edges[2].color, .6);
         c.globalAlpha = 1;
@@ -242,7 +242,7 @@ const Opening = (() => {
         });
         return;
       }
-      // Where the corner was, the page can be seen. The hole grows, so that it is all there is before the last piece is gone
+      // Where the corner was, the page can be seen. The hole keeps growing, and fills the screen before the last piece is gone
       inside(() => {
         around(HIT, 0, 1 + 1.4 * apart * apart);
         c.globalCompositeOperation = "destination-out";
@@ -271,7 +271,7 @@ const Opening = (() => {
       for (const kind of ["pointerdown", "keydown", "wheel"]) removeEventListener(kind, skip);
       done.over?.();
     }
-    /** Somebody doesn't want to wait. */
+    /** Skips the rest, for people who don't want to wait. */
     function skip() {
       if (cut < 0) cut = time;
       leave();
@@ -283,7 +283,7 @@ const Opening = (() => {
       const apart = progress(exit, APART, 1 - APART);
       if (apart > 0) leave();
       canvas.style.opacity = 1 - gone;
-      // Faster and faster, until it is through
+      // Faster and faster, until we are through
       const move = exit ** 1.45, grown = easeInOut(progress(now, APPEAR, 560));
       const size = mix(unit * .45, unit, grown), scale = size * Math.exp(Math.log(farthest / unit) * move);
       c.fillStyle = icon.bg;
@@ -293,7 +293,7 @@ const Opening = (() => {
       c.globalAlpha = 1;
       c.lineCap = c.lineJoin = "round";
       inside(() => {
-        // To the corner, which comes to the middle of the screen
+        // Move in on the corner, until it is in the middle of the screen
         c.translate(
           mix(width / 2 + (HIT[0] - MIDDLE[0]) * size, width / 2, move), mix(height / 2 + (HIT[1] - MIDDLE[1]) * size, height / 2, move)
         );
@@ -315,7 +315,7 @@ const Opening = (() => {
     for (const kind of ["pointerdown", "keydown", "wheel"]) addEventListener(kind, skip, { passive: true });
     requestAnimationFrame(function frame(now) {
       if (over) return;
-      // After a frame that took long it goes on from where it was, and does not jump
+      // After a slow frame, carry on from the same place instead of jumping ahead
       time += last ? Math.min(now - last, 50) : 0;
       last = now;
       if (draw(time)) requestAnimationFrame(frame); else finish();

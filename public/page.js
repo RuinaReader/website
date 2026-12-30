@@ -3,7 +3,7 @@
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const isStill = () => still.matches;
 
-/** What the browser keeps, if it wants to. Nothing of it is sent anywhere. */
+/** Saved in the browser, if it allows that. None of it is sent anywhere. */
 const memory = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* Then it forgets */ } }
@@ -22,7 +22,7 @@ const toHex = (h, s, l) => "#" + [0, 8, 4].map((n) => {
   return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
 }).join("");
 
-/** The colors of the night. Those of Midnight are the ones in the app, the others are made from the icon. */
+/** The night sky's colors. Midnight uses the same ones as the app, the others are mixed from the icon's colors. */
 function nightOf(icon) {
   const paper = icon.mark.find((it) => it[1] !== "none")[1], golds = icon.mark.filter((it) => it[2] === "none");
   // The side of the corner and its front come before the three parts of the star
@@ -46,7 +46,7 @@ function nightOf(icon) {
   };
 }
 
-// ---- The banner: a ribbon slides out of the book, the name is written on it, and it goes on swaying. RuinaBanner in the app ----
+// ---- The banner: a ribbon slides out of the book, the name gets written on it, and it keeps swaying (RuinaBanner in the app) ----
 
 const SVG = "http://www.w3.org/2000/svg";
 function svgPath([index, fill, stroke, width], more = {}) {
@@ -88,7 +88,7 @@ const banner = {
     this.measure();
   },
 
-  /** All with the same speed. The next one begins just before the last one ends. */
+  /** Every stroke has the same speed. The next one starts just before the last one ends. */
   inTurn(lines, [, , color, width]) {
     let at = 0;
     const strokes = lines.map((d) => {
@@ -108,7 +108,7 @@ const banner = {
     this.canvas.width = Math.round(this.WIDTH * this.dots);
     this.canvas.height = Math.round(this.HEIGHT * this.dots);
     const { left, top, width: w, height: h } = this.RIBBON;
-    // The ribbon is painted flat, with the name on it. Only then it is bent, all of it together
+    // Paint the ribbon flat with the name on it, then bend both together
     this.flat = this.picture(w, h, left, top);
     this.book = this.picture(this.WIDTH, this.HEIGHT, this.LEFT, this.TOP);
     for (const it of [...this.outline, ...this.mark]) this.put(this.book.c, it);
@@ -136,7 +136,7 @@ const banner = {
     const part = limit((pen - from) / (to - from));
     if (!part) return;
     c.strokeStyle = color;
-    // It is put down gently
+    // Like a real pen: thin at the start of a stroke, then thicker
     c.lineWidth = width * (.35 + .65 * Math.min(1, part * 5));
     c.setLineDash(part >= 1 ? [] : [length * part, 999]);
     c.stroke(path);
@@ -176,7 +176,7 @@ const banner = {
       c.setTransform(1, steep, 0, 1, (x - this.LEFT) * dots, (y + top - this.TOP) * dots);
       c.drawImage(this.flat.canvas, i * step * dots, 0, (step + more) * dots, height * dots, 0, 0, (step + more) * dots, height * dots);
     }
-    // The light comes from above: where it goes down it is a little darker, with the letters
+    // The light comes from above, so the ribbon and its letters get a little darker where it slopes down
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = "source-atop";
     const shade = c.createLinearGradient((72 - this.LEFT) * dots, 0, (266 - this.LEFT) * dots, 0);
@@ -230,7 +230,7 @@ addEventListener("resize", () => { if (banner.shown !== innerWidth) { banner.sho
 
 // ---- The two pictures ----
 
-/** The story goes on with every step: what has been told stays, until the next sentence begins. */
+/** The story continues as they walk. Each line stays until the next one starts. */
 const lines = [...document.querySelectorAll(".evening .story span")], sentences = [...document.querySelectorAll(".evening .story")];
 function tell({ x, rest, doorway, gone }) {
   const way = (x - rest) / (doorway - rest);
@@ -245,7 +245,7 @@ const hint = document.querySelector(".hint");
 const evening = new Night(document.querySelector(".evening .picture"), { isStill, onStep: tell });
 const home = new Night(document.querySelector(".home .picture"), { isStill, isHome: true });
 for (const night of [evening, home]) night.measure();
-// Already on the way when the last picture comes into view
+// Start walking as soon as the last picture comes into view
 home.arrive(Math.max(home.first - 20, home.house - 245));
 
 function choose(icon) {
@@ -292,7 +292,7 @@ function begin() {
 
 for (const night of [evening, home]) {
   const place = night.box.parentElement, isOther = (event) => event.target.closest("a, button");
-  // Tap on them, and they are happy. Tap on the ground, and they go there; for as long as the button is held, they go on
+  // Tap the walker to pet them. Tap the ground and they walk there. Hold, and they keep walking
   place.addEventListener("click", (event) => {
     if (isOther(event)) return;
     const at = night.placeOf(event);
@@ -325,14 +325,14 @@ for (const night of [evening, home]) {
 new IntersectionObserver(([it], observer) => {
   if (!it.isIntersecting) return;
   observer.disconnect();
-  // Who has already been brought home is there
+  // If the walker already got home at the top of the page, they are inside here too
   if (evening.gone > .5) home.arrive(home.doorway, true); else home.walk(home.doorway, 46);
   home.wake();
 }, { threshold: .55 }).observe(home.box);
 
 const curtain = document.getElementById("opening");
 let hasShelf = false;
-/** When there is time for it, and one book after the other: the opening must not wait for them. */
+/** Draws the books one by one when the browser has time, so they don't slow down the intro. */
 function fillShelf() {
   removeEventListener("scroll", fillShelf);
   if (hasShelf) return;
@@ -349,17 +349,17 @@ function open() {
   });
 }
 if (document.documentElement.classList.contains("opening")) {
-  // First everything else, so that nothing is in the way
+  // Load everything else first, so nothing slows the intro down
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const scene = open();
-    // For looking at one moment of it
+    // For looking at a single moment of the intro
     if (asked.has("at")) { scene.stop(); scene.draw(+asked.get("at")); }
   }));
 } else {
   curtain.hidden = true;
   begin();
 }
-// It is further down, so it can wait until the name is written, or until somebody goes there
+// The shelf is further down, so it can wait until the name is written or somebody scrolls
 addEventListener("scroll", fillShelf, { passive: true });
 setTimeout(fillShelf, document.documentElement.classList.contains("opening") ? 7500 : 3200);
 document.getElementById("again").addEventListener("click", () => {
