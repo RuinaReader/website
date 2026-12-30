@@ -234,7 +234,7 @@ class Night {
 
   /** A house for somebody who reads: the roof is an open book lying face down, and there are books in the window. */
   paintHouse(c) {
-    const cover = "#B98A43", coverDark = "#8A6430", paper = "#F3EAD3", wall = "#C9483E", wallDark = "#A93A33", wood = "#6E2A2A", light = "#FFD27A";
+    const cover = "#B98A43", paper = "#F3EAD3", wall = "#C9483E", wallDark = "#A93A33", wood = "#6E2A2A", light = "#FFD27A";
     const shape = (color, d) => { c.fillStyle = color; c.fill(new Path2D(d)); };
     const line = (color, width, d) => { c.strokeStyle = color; c.lineWidth = width; c.stroke(new Path2D(d)); };
     c.save();
@@ -246,19 +246,29 @@ class Night {
     shape(wallDark, "M36,-96 H49 V-58 H36 Z");
     shape(paper, "M34,-100 H51 V-94 H34 Z");
 
-    shape(wall, "M-34,2 V-58 C-20,-68 -3,-95 9,-95 C21,-95 38,-68 52,-58 V2 Z");
+    // The roof is an open book lying face down. These are lines along it: straight sides, and one soft bend over the top
+    const roof = (deep, reach, back = false) => {
+      const points = [];
+      for (let i = -40; i <= 40; i++) {
+        const d = reach * i / 40, root = Math.hypot(d, 11), steep = .86 * d / root, long = Math.hypot(1, steep);
+        points.push(`${(9 + d - steep / long * deep).toFixed(2)},${(-107 + .86 * (root - 11) + deep / long).toFixed(2)}`);
+      }
+      return (back ? points.reverse() : points).join(" L");
+    };
+    const band = (color, from, to, reach) => shape(color, `M${roof(from, reach)} L${roof(to, reach, true)} Z`);
+    c.save();
+    c.clip(new Path2D("M-34,2 V-110 H52 V2 Z"));
+    shape(wall, `M-70,2 L${roof(14, 70)} L88,2 Z`);
     shape(wallDark, "M-34,2 V-7 H52 V2 Z");
     // The shadow of the roof on the wall
-    shape("#0000002b", "M-34,-58 C-20,-68 -3,-95 9,-95 C21,-95 38,-68 52,-58 V-43 C40,-52 24,-72 9,-82 C-6,-72 -22,-52 -34,-43 Z");
+    band("#0000002b", 14, 27, 66);
+    c.restore();
+    // The pages, the cover over them, and a ribbon to find the place again
+    band(paper, 4, 17, 63);
+    for (const deep of [8.2, 11.2, 14.2]) line("#CDBF9C", .8, `M${roof(deep, 60.5)}`);
+    band(cover, 0, 6, 68);
+    shape("#D9503F", "M55,-55 H60.5 V-26 L57.7,-29.5 L55,-26 Z");
 
-    // The roof is an open book lying face down: the pages, the cover over them, and a ribbon to find the place again
-    shape(paper, "M9,-91 C-3,-91 -25,-64 -47,-46 L-52.5,-53.5 C-33,-69 -14,-94 3,-104 H15 C32,-94 51,-69 70.5,-53.5 L65,-46 C43,-64 21,-91 9,-91 Z");
-    line("#CDBF9C", .8, "M7.6,-94 C-5,-93 -26,-67 -46,-50 M6.4,-97.2 C-8,-94 -28,-69 -47.4,-52 M5.2,-100.4 C-11,-95 -30,-71 -48.8,-53.9 M10.4,-94 C23,-93 44,-67 64,-50 M11.6,-97.2 C26,-94 46,-69 65.4,-52 M12.8,-100.4 C29,-95 48,-71 66.8,-53.9");
-    line("#A8976F", 1, "M9,-91.4 V-103");
-    shape(cover, "M1.5,-102.5 C-15,-93 -34,-67 -52.5,-50.5 L-57.5,-55.5 C-38,-72 -19,-100 -1,-109.5 Z M16.5,-102.5 C33,-93 52,-67 70.5,-50.5 L75.5,-55.5 C56,-72 37,-100 19,-109.5 Z");
-    shape(cover, "M-1.6,-102 C-1.6,-114 19.6,-114 19.6,-102 Z");
-    line(coverDark, 1.1, "M-.4,-107.8 L1.7,-103.2 M18.4,-107.8 L16.3,-103.2");
-    shape("#D9503F", "M56,-55 L61.5,-50.5 V-26 L58.7,-29.5 L56,-26 Z");
     // Under the roof somebody is still awake
     const round = (r, color) => { c.beginPath(); c.arc(9, -68, r, 0, 7); c.fillStyle = color; c.fill(); };
     round(8, paper);
