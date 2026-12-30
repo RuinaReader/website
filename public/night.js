@@ -1,32 +1,32 @@
 // The picture book with which the app starts: somebody walks through the night with a lantern, to a house where the
-// light is on. It is StoryPlates of the app, made as wide as the window. All places are in a picture that is 428 high.
+// light is on. It is StoryPlates of the app, made as wide as the window, and here it is one long way instead of six
+// pictures. A picture is 428 high; places along the way are those of the ground, and the camera moves over it.
 "use strict";
 
-const HEIGHT = 428, GROUND = 330, WAVE = 9, LANTERN = 74;
-const DARK = "#081126";
-// How large the house is for one unit of its drawing: whoever lives there has to fit through the door
-const HOUSE = 1.42, DOOR = "M-10,0 V-31 A11,11 0 0 1 12,-31 V0 Z";
+const HEIGHT = 428, GROUND = 330, WAVE = 9, LANTERN = 74, START = -30;
+const DARK = "#081126", COAT = "#D9503F";
+const DOOR = "M-10,0 V-31 A11,11 0 0 1 12,-31 V0 Z";
+const HEART = "M0,3.4 C-1.6,1.9 -4.6,-.4 -4.6,-2.9 C-4.6,-4.7 -3.3,-5.8 -2,-5.8 C-1.1,-5.8 -.4,-5.3 0,-4.5 C.4,-5.3 1.1,-5.8 2,-5.8 C3.3,-5.8 4.6,-4.7 4.6,-2.9 C4.6,-.4 1.6,1.9 0,3.4 Z";
 
 const noise = (i, seed) => Math.abs(Math.sin(i * seed + 4.7) * 43758.5) % 1;
+const limit = (value, least = 0, most = 1) => Math.min(most, Math.max(least, value));
+const smooth = (value) => (value = limit(value), value * value * (3 - 2 * value));
 
 class Night {
-  /** @param house whether this is the last picture, with the house. */
-  constructor(box, { camera = 0, stars = 46, house = false } = {}) {
-    this.box = box;
-    this.camera = camera;
-    this.stars = stars;
-    this.isLast = house;
+  /** @param isHome only the end of the way, with the house. Otherwise all of it. */
+  constructor(box, { isHome = false, isStill, onStep }) {
+    Object.assign(this, { box, isHome, isStill, onStep, camera: 0, x: START, target: null, speed: 34 });
+    this.sky = box.appendChild(document.createElement("canvas"));
+    this.stars = box.appendChild(document.createElement("div"));
+    this.moon = box.appendChild(document.createElement("canvas"));
     this.land = box.appendChild(document.createElement("canvas"));
     this.top = box.appendChild(document.createElement("canvas"));
-    this.texts = [...box.parentElement.querySelectorAll("h1 svg, p, a")];
-    this.x = -30;
-    this.target = null;
-    this.stride = 0;
-    this.pace = 0;
-    this.facing = 1;
-    this.door = 0;
-    this.gone = 0;
+    this.stars.className = "stars";
+    this.moon.className = "moon";
+    this.texts = [...box.parentElement.querySelectorAll("h1 canvas, p, a")];
+    Object.assign(this, { stride: 0, pace: 0, facing: 1, door: 0, gone: 0, hop: 0, time: 0, hearts: [], isSeen: false, isAwake: true });
     new ResizeObserver(() => this.measure()).observe(box);
+    new IntersectionObserver(([it]) => { this.isSeen = it.isIntersecting; this.wake(); }).observe(box);
   }
 
   measure() {
@@ -34,26 +34,40 @@ class Night {
     if (!width || (width === this.shownWidth && height === this.shownHeight)) return;
     this.shownWidth = width;
     this.shownHeight = height;
-    const dots = Math.min(devicePixelRatio || 1, 2);
+    // More dots than this can't be seen, but they can be felt
+    const dots = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4e6 / (width * height)));
     this.scale = height / HEIGHT;
     this.width = width / this.scale;
-    for (const canvas of [this.land, this.top]) {
+    this.isNarrow = this.width < 420;
+    // On a phone the ground is lower, so that the house has room under the text
+    const low = this.isNarrow && !this.isHome;
+    this.lower = low ? 22 : 0;
+    this.size = low ? 1.15 : 1.42;
+    this.floor = low ? 326 : 292;
+    for (const canvas of [this.sky, this.land, this.top]) {
       canvas.width = width * dots;
       canvas.height = height * dots;
       canvas.getContext("2d").setTransform(this.scale * dots, 0, 0, this.scale * dots, 0, 0);
     }
-    this.house = this.isLast ? Math.max(this.width * .64, this.width - 270) : null;
+    this.moon.width = this.moon.height = 104 * this.scale * dots;
+    this.moon.style.width = this.moon.style.height = `${104 * this.scale}px`;
+    this.moon.getContext("2d").setTransform(this.scale * dots, 0, 0, this.scale * dots, 52 * this.scale * dots, 52 * this.scale * dots);
+
+    this.first = this.isHome ? 620 : 0;
+    this.last = this.isHome ? 620 : limit(this.width * 1.6, 560, 1250);
+    const place = this.isHome ? Math.max(this.width * .64, this.width - 270) : Math.min(this.width * .64, this.width - 118);
+    this.house = this.last + place;
+    this.doorway = this.house + 5;
+    this.rest = this.restingPlace();
+    this.follow();
     this.paint();
   }
 
-  /** Whether there is something to read at this place: no star may look like a full stop. */
-  isCovered(x, y) {
-    const box = this.box.getBoundingClientRect();
-    return this.texts.some((text) => {
-      const { left, top, right, bottom } = text.getBoundingClientRect();
-      const px = x * this.scale + box.left, py = y * this.scale + box.top;
-      return px > left - 14 && px < right + 14 && py > top - 14 && py < bottom + 14;
-    });
+  /** The top of the first hill: nobody stops halfway up. */
+  restingPlace() {
+    let best = this.width * .4;
+    for (let x = this.width * .3; x < this.width * .62; x += 2) if (this.groundAt(x) < this.groundAt(best)) best = x;
+    return best;
   }
 
   colored(colors) {
@@ -61,81 +75,112 @@ class Night {
     this.paint();
   }
 
-  /** How high the ground is. Before the house it rises to its door. */
-  groundAt(x) {
-    const at = x + this.camera;
-    const ground = GROUND + Math.sin(at / 74) * WAVE + Math.sin(at / 31 + 2) * WAVE * .35;
-    if (this.house === null) return ground;
-    const up = Math.min(1, Math.max(0, (x - this.house + 172) / 90)) * Math.min(1, Math.max(0, (this.house + 236 - x) / 110));
-    return ground + (292 - ground) * up * up * (3 - 2 * up);
+  /** The camera stays with the walker, but does not leave the way. */
+  follow() {
+    this.camera = limit(this.x - this.width * .42, this.first, this.last);
   }
 
+  /** How high the ground is. At the house it is level. */
+  groundAt(x) {
+    const ground = GROUND + this.lower + Math.sin(x / 74) * WAVE + Math.sin(x / 31 + 2) * WAVE * .35;
+    if (!this.house) return ground;
+    return ground + (this.floor - ground) * smooth(limit((x - this.house + 172) / 90) * limit((this.house + 236 - x) / 110));
+  }
+
+  /** Whether there is something to read at this place: no star may look like a full stop. */
+  isCovered(x, y) {
+    const box = this.box.getBoundingClientRect(), px = x * this.scale + box.left, py = y * this.scale + box.top;
+    return this.texts.some((text) => {
+      const { left, top, right, bottom } = text.getBoundingClientRect();
+      return px > left - 14 && px < right + 14 && py > top - 14 && py < bottom + 14;
+    });
+  }
+
+  hill(c, color, height) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(-6, HEIGHT + 6);
+    for (let x = -6; x <= this.width + 6; x += 5) c.lineTo(x, height(x));
+    c.lineTo(this.width + 6, HEIGHT + 6);
+    c.fill();
+  }
+
+  /** Everything that stays: the sky, and what is in it. */
   paint() {
     if (!this.colors || !this.width) return;
-    const c = this.land.getContext("2d"), { sky, far, near, ground, moon, spot, star } = this.colors, w = this.width;
-    c.clearRect(0, 0, w, HEIGHT);
-    const hill = (color, height) => {
-      c.fillStyle = color;
-      c.beginPath();
-      c.moveTo(-6, HEIGHT + 6);
-      for (let x = -6; x <= w + 6; x += 5) c.lineTo(x, height(x));
-      c.lineTo(w + 6, HEIGHT + 6);
-      c.fill();
-    };
+    const c = this.sky.getContext("2d"), { sky, ground, moon, spot, star } = this.colors, w = this.width;
     // The last picture comes out of the ground of the page above it
-    if (this.isLast) {
-      c.fillStyle = ground;
-      c.fillRect(0, 0, w, HEIGHT);
-    }
-    sky.forEach((color, i) => hill(color, (x) => i || this.isLast ? (this.isLast ? 14 : 30) + i * 52 + Math.sin(x / 60 + i * 2) * 9 : 0));
-    const dot = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
-    if (star) for (let i = 0; i < this.stars * Math.max(1, w / 300); i++) {
-      const x = noise(i, 12.9898) * w, y = 32 + noise(i, 78.233) * 175;
-      if (!this.isCovered(x, y)) dot(x, y, i % 7 ? .9 : 1.7, star);
-    }
-    const moonX = this.isLast ? w * (w > 420 ? .115 : .2) : w > 420 ? w * .79 : w * .77, moonY = this.isLast ? w > 420 ? 108 : 176 : w > 420 ? 118 : 232;
-    dot(moonX, moonY, 50, sky[1] );
-    dot(moonX, moonY, 50, moon + "21");
-    dot(moonX, moonY, 34, moon);
-    dot(moonX - 10, moonY - 9, 6, spot);
-    dot(moonX + 9, moonY + 8, 8, spot);
-    dot(moonX + 6, moonY - 15, 3.4, spot);
-
-    this.ridge(c, hill, .22, 268, 20, far, 0);
-    this.ridge(c, hill, .5, 296, 15, near, this.isLast ? .4 : .62);
-    hill(ground, (x) => this.groundAt(x));
-    if (this.isLast) this.paintHouse(c);
     c.fillStyle = ground;
-    for (let n = 0; n < w / 9 + 1; n++) {
-      const x = n * 9;
-      if (this.isLast && Math.abs(x - this.house - 18) < 66) continue;
-      const size = Math.abs(Math.sin(n * 12.9)) * 4375.5 % 1, y = this.groundAt(x);
-      c.beginPath();
-      c.moveTo(x - 1.5, y + 2);
-      c.lineTo(x + size * 5 - 2, y - 4 - size * 8);
-      c.lineTo(x + 1.8, y + 2);
-      c.fill();
+    c.fillRect(0, 0, w, HEIGHT);
+    sky.forEach((color, i) => this.hill(c, color, (x) => i || this.isHome ? (this.isHome ? 14 : 30) + i * 52 + Math.sin(x / 60 + i * 2) * 9 : 0));
+    const dot = (c, x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+    this.stars.replaceChildren();
+    if (star) for (let i = 0; i < 46 * Math.max(1, w / 300); i++) {
+      const x = noise(i, 12.9898) * w, y = 32 + noise(i, 78.233) * 175, size = i % 7 ? .9 : 1.7;
+      if (this.isCovered(x, y)) continue;
+      if (i % 6) { dot(c, x, y, size, star); continue; }
+      // A few of them twinkle
+      const element = document.createElement("i");
+      element.style.cssText = `left:${x / w * 100}%;top:${y / HEIGHT * 100}%;width:${size * 2 * this.scale}px;background:${star};animation-delay:-${(i * 1.7 % 5).toFixed(1)}s;animation-duration:${3 + i % 4}s`;
+      this.stars.append(element);
     }
+    const m = this.moon.getContext("2d");
+    m.clearRect(-52, -52, 104, 104);
+    m.globalAlpha = .13;
+    dot(m, 0, 0, 50, moon);
+    m.globalAlpha = 1;
+    dot(m, 0, 0, 34, moon);
+    for (const [x, y, r] of [[-10, -9, 6], [9, 8, 8], [6, -15, 3.4]]) dot(m, x, y, r, spot);
+    this.paintLand();
     this.paintWalker();
   }
 
-  ridge(c, hill, speed, base, wave, color, trees) {
+  /** What passes by. The hills in the distance do it more slowly. */
+  paintLand() {
+    if (!this.colors || !this.width) return;
+    const c = this.land.getContext("2d"), { far, near, ground } = this.colors, w = this.width, camera = this.camera;
+    const way = this.isHome ? 1 : camera / this.last;
+    c.clearRect(0, 0, w, HEIGHT);
+    const [x, y] = this.isHome ? [w * (this.isNarrow ? .2 : .115), this.isNarrow ? 176 : 108]
+      : this.isNarrow ? [w * .77, 232 - 14 * way] : [w * (.79 + .09 * way), 118 - 54 * way];
+    this.moon.style.transform = `translate(${(x - 52) * this.scale}px, ${(y - 52) * this.scale}px)`;
+
+    this.ridge(c, .22, 268, 20, far, 0, 0);
+    // The last of the trees are before the house
+    this.ridge(c, .5, 296, 15, near, this.isHome ? .4 : .62, this.isHome ? Infinity : this.last * .5 + w * .3);
+    this.hill(c, ground, (x) => this.groundAt(x + camera));
+    if (this.house - camera < w + 90) this.paintHouse(c);
+    c.fillStyle = ground;
+    c.beginPath();
+    for (let n = Math.floor(camera / 9); n < (camera + w) / 9 + 1; n++) {
+      const x = n * 9;
+      if (Math.abs(x - this.house - 18) < 47 * this.size) continue;
+      const size = Math.abs(Math.sin(n * 12.9)) * 4375.5 % 1, y = this.groundAt(x);
+      c.moveTo(x - camera - 1.5, y + 2);
+      c.lineTo(x - camera + size * 5 - 2, y - 4 - size * 8);
+      c.lineTo(x - camera + 1.8, y + 2);
+    }
+    c.fill();
+  }
+
+  ridge(c, speed, base, wave, color, trees, end) {
     const shift = this.camera * speed;
-    const height = (x) => base + Math.sin((x + shift) / 74) * wave + Math.sin((x + shift) / 31 + 2) * wave * .35;
-    hill(color, height);
-    if (trees) for (let n = Math.floor(shift / 23) - 1; n < (shift + this.width) / 23 + 1; n++) {
+    const height = (x) => base + this.lower + Math.sin((x + shift) / 74) * wave + Math.sin((x + shift) / 31 + 2) * wave * .35;
+    this.hill(c, color, height);
+    if (!trees) return;
+    c.beginPath();
+    for (let n = Math.floor(shift / 23) - 1; n < (shift + this.width) / 23 + 1; n++) {
       const random = Math.abs(Math.sin(n * 127.1)) * 43758.5 % 1;
-      if (random >= trees) continue;
+      if (random >= trees || n * 23 > end) continue;
       const x = n * 23 - shift + random * 14, size = 15 + random * 34, y = height(x) + 4;
       for (let q = 0; q < 3; q++) {
         const half = size * (.3 - q * .06);
-        c.beginPath();
         c.moveTo(x - half, y - size * q * .28);
         c.lineTo(x, y - size * (.5 + q * .28));
         c.lineTo(x + half, y - size * q * .28);
-        c.fill();
       }
     }
+    c.fill();
   }
 
   /** A house for somebody who reads: the roof is an open book lying face down, and there are books in the window. */
@@ -144,21 +189,13 @@ class Night {
     const shape = (color, d) => { c.fillStyle = color; c.fill(new Path2D(d)); };
     const line = (color, width, d) => { c.strokeStyle = color; c.lineWidth = width; c.stroke(new Path2D(d)); };
     c.save();
-    c.translate(this.house + 6, 292);
-    c.scale(HOUSE, HOUSE);
+    c.translate(this.house + 6 - this.camera, this.floor);
+    c.scale(this.size, this.size);
     c.lineCap = c.lineJoin = "round";
 
-    // The chimney, and its smoke
+    // The chimney. Its smoke is not a part of the picture, because it moves
     shape(wallDark, "M36,-96 H49 V-58 H36 Z");
     shape(paper, "M34,-100 H51 V-94 H34 Z");
-    for (const [x, y, r, strength] of [[43, -108, 4, .5], [48, -118, 6, .36], [44, -131, 8, .24], [53, -145, 10, .14]].slice(0, this.width > 420 ? 4 : 2)) {
-      c.globalAlpha = strength;
-      c.beginPath();
-      c.arc(x, y, r, 0, 7);
-      c.fillStyle = paper;
-      c.fill();
-    }
-    c.globalAlpha = 1;
 
     shape(wall, "M-34,2 V-56 L9,-93 L52,-56 V2 Z");
     shape(wallDark, "M-34,2 V-7 H52 V2 Z");
@@ -205,27 +242,60 @@ class Night {
     c.restore();
   }
 
-  /** The walker, and the light that falls out of the door. */
+  /** The smoke, the walker, and the light that falls out of the door. */
   paintWalker() {
     const c = this.top.getContext("2d");
     c.clearRect(0, 0, this.width, HEIGHT);
-    if (this.door > 0) {
+    const isHouseSeen = this.house - this.camera < this.width + 90;
+    if (isHouseSeen) {
       c.save();
-      c.translate(this.house + 6, 292);
-      c.scale(HOUSE, HOUSE);
-      this.glow(c, 1, -14, 92, "255,208,120", .5 * this.door);
-      const open = new Path2D();
-      open.rect(-10, -44, 22 * this.door, 43);
-      c.clip(open);
-      c.fillStyle = "#FFE2A0";
-      c.fill(new Path2D(DOOR));
+      c.translate(this.house + 6 - this.camera, this.floor);
+      c.scale(this.size, this.size);
+      this.paintSmoke(c);
+      if (this.door > 0) {
+        this.glow(c, 1, -14, 92, "255,208,120", .5 * this.door);
+        const open = new Path2D();
+        open.rect(-10, -44, 22 * this.door, 43);
+        c.clip(open);
+        c.fillStyle = "#FFE2A0";
+        c.fill(new Path2D(DOOR));
+      }
       c.restore();
     }
-    if (this.gone >= 1) return;
-    c.globalAlpha = 1 - this.gone;
-    const y = this.groundAt(this.x) + 1, step = Math.sin(this.stride * 7) * this.pace, bob = Math.abs(step) * 1.6;
+    if (this.gone < 1) this.paintPerson(c);
+    for (const { x, y, age, turn } of this.hearts) {
+      const size = 1.15 * (1 - (1 - limit(age / .22)) ** 3) * (1 + age * .25);
+      c.save();
+      c.globalAlpha = 1 - smooth((age - .8) / .7);
+      c.translate(x - this.camera + Math.sin(age * 4.4 + turn) * 5, y - age * 34);
+      c.rotate(Math.sin(age * 4.4 + turn) * .22);
+      c.scale(size, size);
+      c.fillStyle = "#FF8E86";
+      c.fill(new Path2D(HEART));
+      c.restore();
+    }
+  }
+
+  /** It comes out of the chimney in puffs, which grow, drift away and are gone. */
+  paintSmoke(c) {
+    const count = this.isNarrow ? 4 : 6, rise = this.isNarrow ? 24 : 50;
+    c.fillStyle = "#F3EAD3";
+    for (let i = 0; i < count; i++) {
+      const age = (this.time / 7 + i / count) % 1;
+      c.globalAlpha = .5 * smooth(age * 6) * (1 - age) ** 1.3;
+      c.beginPath();
+      c.arc(42.5 + age * age * 15 + Math.sin(age * 7 + i * 2) * 3 * age, -102 - age * rise, 2.6 + age * (this.isNarrow ? 5 : 8.5), 0, 7);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  paintPerson(c) {
+    const step = Math.sin(this.stride * 7) * this.pace, bob = Math.abs(step) * 1.6;
+    const jump = Math.sin(limit(this.hop) * Math.PI) * 9;
     c.save();
-    c.translate(this.x, y);
+    c.globalAlpha = 1 - this.gone;
+    c.translate(this.x - this.camera, this.groundAt(this.x) + 1 - jump);
     c.scale(this.facing, 1);
     this.glow(c, 19, -22, LANTERN, "255,200,95", .75);
     c.lineCap = "round";
@@ -239,7 +309,7 @@ class Night {
     };
     line(DARK, 3.4, 0, -16 - bob, step * 7, 0);
     line(DARK, 3.4, 0, -16 - bob, -step * 7, 0);
-    c.fillStyle = "#D9503F";
+    c.fillStyle = COAT;
     c.beginPath();
     c.moveTo(-1, -43 - bob);
     c.quadraticCurveTo(-13, -24, -12 - step, -9 - bob);
@@ -250,19 +320,18 @@ class Night {
     c.beginPath();
     c.arc(1.5, -46 - bob, 5.4, 0, 7);
     c.fill();
-    c.fillStyle = "#D9503F";
+    c.fillStyle = COAT;
     c.beginPath();
     c.moveTo(6, -50 - bob);
     c.quadraticCurveTo(-1, -63 - bob, -9, -58 - bob);
     c.quadraticCurveTo(-5, -50 - bob, -5, -43 - bob);
     c.fill();
-    line("#D9503F", 3, 2, -34 - bob, 17, -31 - bob);
+    line(COAT, 3, 2, -34 - bob, 17, -31 - bob);
     line(DARK, 1.2, 18, -32 - bob, 19, -27);
     c.fillStyle = "#FFE09A";
     c.fillRect(15.5, -27, 7, 9);
     c.strokeRect(15.5, -27, 7, 9);
     c.restore();
-    c.globalAlpha = 1;
   }
 
   glow(c, x, y, radius, color, strength) {
@@ -274,39 +343,87 @@ class Night {
     c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
-  /** Walks to a place. In the last picture the way ends behind the door. */
-  walk(x, { speed = 34, enter = false } = {}) {
-    this.target = x;
+  /** The place in the picture that is under the pointer. */
+  placeOf(event) {
+    const box = this.box.getBoundingClientRect();
+    return [(event.clientX - box.left) / this.scale + this.camera, (event.clientY - box.top) / this.scale];
+  }
+
+  isWalkerAt([x, y]) {
+    const ground = this.groundAt(this.x);
+    return this.gone < .5 && Math.abs(x - this.x - this.facing * 4) < 20 && y > ground - 68 && y < ground + 8;
+  }
+
+  /** They like it. */
+  pet() {
+    this.hop = this.hop > 0 ? this.hop : .001;
+    this.hearts.push({ x: this.x + this.facing * 2, y: this.groundAt(this.x) - 66, age: 0, turn: this.hearts.length * 2.1 });
+    this.wake();
+  }
+
+  /** Goes to a place. The way ends behind the door of the house, and from there it goes back out again. */
+  walk(x, speed = 56) {
+    this.target = limit(x, 12, this.doorway);
+    this.isEntering = this.target > this.house - 40 * this.size;
+    if (this.isEntering) this.target = this.doorway;
     this.speed = speed;
-    this.enter = enter;
-    if (this.running) return;
+    if (this.isStill()) return this.arrive(this.target, this.isEntering);
+    this.wake();
+  }
+
+  /** Is there already. */
+  arrive(x, isInside = false) {
+    Object.assign(this, { x, target: x, isEntering: isInside, pace: 0, door: +isInside, gone: +isInside, facing: 1 });
+    this.follow();
+    this.paintLand();
+    this.paintWalker();
+    this.onStep?.(this);
+  }
+
+  /** What has changed after some time. */
+  step(seconds) {
+    this.time += seconds;
+    if (this.held) this.walk(this.held[0] + this.camera, 64);
+    const way = this.target === null ? 0 : this.target - this.x, isThere = Math.abs(way) < .6;
+    // Somebody who comes out waits for the door
+    const isOut = this.isEntering || this.gone <= .5;
+    // The legs come together when it stops
+    this.pace += ((isThere || !isOut ? 0 : 1) - this.pace) * Math.min(1, seconds * 9);
+    if (!isThere && isOut) {
+      this.facing = Math.sign(way);
+      this.x += Math.sign(way) * Math.min(Math.abs(way), this.speed * seconds);
+      this.stride += seconds * Math.min(this.speed, 46) / 26;
+      const camera = this.camera;
+      this.follow();
+      if (camera !== this.camera) this.paintLand();
+    }
+    const isNear = Math.abs(this.x - this.doorway) < 46;
+    this.door = limit(this.door + seconds * (isNear && (this.isEntering || this.gone > 0 || !isThere) ? 2.6 : this.gone >= 1 ? 0 : -2));
+    this.gone = limit(this.gone + seconds * (this.isEntering && isThere ? 2.2 : -2.6));
+    if (this.hop > 0) this.hop = this.hop + seconds / .38 >= 1 ? 0 : this.hop + seconds / .38;
+    for (const heart of this.hearts) heart.age += seconds;
+    this.hearts = this.hearts.filter((it) => it.age < 1.5);
+    this.isBusy = !isThere || this.pace > .02 || this.hop > 0 || this.hearts.length > 0 ||
+      (this.door > 0 && this.door < 1) || (this.gone > 0 && this.gone < 1);
+    this.onStep?.(this);
+  }
+
+  /** It only draws what is on the screen, and nothing if nothing moves. */
+  wake() {
+    if (this.running || !this.isSeen || !this.isAwake) return;
     this.running = true;
-    let last = 0;
+    let last = 0, drawn = 0;
     const frame = (now) => {
       const seconds = last ? Math.min((now - last) / 1000, .05) : 0;
       last = now;
-      const way = this.target - this.x, isThere = Math.abs(way) < .6;
-      // The legs come together when it stops
-      this.pace += ((isThere ? 0 : 1) - this.pace) * Math.min(1, seconds * 9);
-      if (!isThere) {
-        this.facing = Math.sign(way);
-        this.x += Math.sign(way) * Math.min(Math.abs(way), this.speed * seconds);
-        this.stride += seconds * this.speed / 26;
-      }
-      if (this.enter && Math.abs(way) < 46) this.door = Math.min(1, this.door + seconds * 2.6);
-      if (this.enter && isThere) this.gone = Math.min(1, this.gone + seconds * 2.2);
-      this.paintWalker();
-      this.running = !isThere || this.pace > .02 || (this.enter && this.gone < 1);
+      // With turned off animations a heart still comes, but it stays where it is
+      this.step(seconds);
+      // Smoke doesn't need every frame
+      if (this.isBusy || now - drawn > 45) { this.paintWalker(); drawn = now; }
+      const smokes = !this.isStill() && this.house - this.camera < this.width + 90;
+      this.running = this.isSeen && this.isAwake && (this.isBusy || smokes);
       if (this.running) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-  }
-
-  /** For somebody who doesn't want things to move: everything has already happened. */
-  arrive(x, { enter = false } = {}) {
-    this.x = x;
-    this.pace = 0;
-    if (enter) this.door = this.gone = 1;
-    this.paintWalker();
   }
 }

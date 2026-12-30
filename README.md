@@ -5,7 +5,7 @@ The page for [Ruina](https://github.com/syulze/ruina), an e-book reader for Andr
 | File in `public` | What it is |
 | --- | --- |
 | `opening.js` | The first visit: the book of the icon breaks, and the way goes through its corner |
-| `night.js` | The walker with the lantern, and the house |
+| `night.js` | The walker with the lantern, the way they go, and the house |
 | `books.js` | The books on the shelf |
 | `page.js` | The banner, the colors, and what happens when |
 | `drawings.js` | Made by `tools/drawings.py` from the banners in the repository of the app. Don't edit it by hand |

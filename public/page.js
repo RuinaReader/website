@@ -56,49 +56,43 @@ function svgPath([index, fill, stroke, width], more = {}) {
 }
 
 const banner = {
-  svg: document.querySelector("h1 svg"),
+  canvas: document.querySelector("h1 canvas"),
+  // The part of the drawing that is shown, and the ribbon when it is straight
+  LEFT: 13, TOP: 19, WIDTH: 253, HEIGHT: 74,
+  RIBBON: { left: 60, top: 36, width: 206, height: 43 },
   time: 0,
-  isMoving: false,
   drawnHeight: (x) => 2.88 * Math.sin((x - 88.4) * Math.PI / 75),
-  soft: (v) => (v = Math.min(1, Math.max(0, v)), v * v * (3 - 2 * v)),
 
+  /** How far the ribbon is from a straight line. At the book it is held, and it swings more while it comes out. */
   height(x) {
-    const free = this.soft((x - 78) / 70), strength = 1.35 * (1 + .9 * (1 - this.soft((this.time - .25) / 1.98)));
+    const free = smooth((x - 78) / 70), strength = 1.35 * (1 + .9 * (1 - smooth((this.time - .25) / 1.98)));
     const turn = this.time % 6 / 6 * 2 * Math.PI + 1;
     return this.drawnHeight(x) * (1 - free * 1.35) + free * strength * 2.88 * Math.sin((x - 88.4) * Math.PI / 75 - turn);
   },
 
   color(icon) {
-    const group = (...children) => {
-      const g = document.createElementNS(SVG, "g");
-      g.append(...children);
-      return g;
-    };
     // The outline of the drawing has the color of what is behind it
     const behind = nightOf(icon).sky[1], outlined = (color) => color === icon.bg ? behind : color;
+    // What was drawn on the wave, as it is on a straight ribbon
+    const straight = (d) => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, x, y) => `${x},${(y - this.drawnHeight(+x)).toFixed(3)}`);
+    const shape = (d, [, fill, stroke, width]) => ({ path: new Path2D(d), fill, stroke, width });
+    this.cloth = icon.ribbon.map((it) => shape(straight(PATHS[it[0]]), it));
     // Every stroke of the letters is a line of its own, in the order in which a hand writes them
     this.letters = icon.letters.map((layer) => {
-      const strokes = PATHS[layer[0]].split(/(?=M)/).map((d) => svgPath(layer, { d, "stroke-linecap": "square", "stroke-linejoin": "miter" }));
-      return this.inTurn([0, 1, 2, 3, 4, 6, 5, 7, 8].map((i) => strokes[i]), layer[3]);
+      const strokes = PATHS[layer[0]].split(/(?=M)/).map(straight);
+      return this.inTurn([0, 1, 2, 3, 4, 6, 5, 7, 8].map((i) => strokes[i]), layer);
     });
-    const ribbon = icon.ribbon.map((it) => svgPath(it, { "stroke-linecap": "round" }));
-    this.bent = [...ribbon.map((it) => this.straight(it, true)), ...this.letters.flat().map((it) => this.straight(it.path, false))];
-    const mark = icon.mark.map((it) => svgPath(it, { "stroke-linecap": "round" }));
-    this.curls = this.inTurn(mark.filter((it) => it.getAttribute("stroke-width") === "1.35"), 1.35);
-    const outline = icon.outline.map((it) => svgPath([it[0], outlined(it[1]), outlined(it[2]), it[3]], { "stroke-linejoin": "round" }));
-    const hung = group(...ribbon, ...this.letters.flat().map((it) => it.path));
-    hung.setAttribute("clip-path", "url(#in-the-book)");
-    this.svg.querySelectorAll("g").forEach((it) => it.remove());
-    this.svg.append(hung, group(...outline), group(...mark));
-    this.isWritten = false;
-    this.draw();
+    this.outline = icon.outline.map((it) => shape(PATHS[it[0]], [0, outlined(it[1]), outlined(it[2]), it[3]]));
+    this.mark = icon.mark.filter((it) => it[3] !== 1.35).map((it) => shape(PATHS[it[0]], it));
+    this.curls = this.inTurn(icon.mark.filter((it) => it[3] === 1.35).map((it) => PATHS[it[0]]), icon.mark.find((it) => it[3] === 1.35));
+    this.measure();
   },
 
   /** All with the same speed. The next one begins just before the last one ends. */
-  inTurn(paths, width) {
+  inTurn(lines, [, , color, width]) {
     let at = 0;
-    const strokes = paths.map((path) => {
-      const length = path.getTotalLength(), stroke = { path, length, width, from: at, to: at + length };
+    const strokes = lines.map((d) => {
+      const length = svgPath([0, "", "", 0], { d }).getTotalLength(), stroke = { path: new Path2D(d), length, color, width, from: at, to: at + length };
       at += length * .86;
       return stroke;
     });
@@ -107,66 +101,152 @@ const banner = {
     return strokes;
   },
 
-  /** What was drawn on the wave, as it is on a straight ribbon. */
-  straight(path, slides) {
-    const parts = path.getAttribute("d").split(/(-?[\d.]+,-?[\d.]+)/), points = [];
-    for (let i = 1; i < parts.length; i += 2) {
-      const [x, y] = parts[i].split(",").map(Number);
-      points.push([i, x, y - this.drawnHeight(x)]);
-    }
-    return { path, parts, points, slides };
+  measure() {
+    const width = this.canvas.clientWidth;
+    if (!width || !this.cloth) return;
+    this.dots = width * Math.min(devicePixelRatio || 1, 2) / this.WIDTH;
+    this.canvas.width = Math.round(this.WIDTH * this.dots);
+    this.canvas.height = Math.round(this.HEIGHT * this.dots);
+    const { left, top, width: w, height: h } = this.RIBBON;
+    // The ribbon is painted flat, with the name on it. Only then it is bent, all of it together
+    this.flat = this.picture(w, h, left, top);
+    this.book = this.picture(this.WIDTH, this.HEIGHT, this.LEFT, this.TOP);
+    for (const it of [...this.outline, ...this.mark]) this.put(this.book.c, it);
+    this.isWritten = false;
+    this.write();
+    this.draw();
+  },
+
+  picture(width, height, left, top) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(width * this.dots);
+    canvas.height = Math.ceil(height * this.dots);
+    const c = canvas.getContext("2d");
+    c.setTransform(this.dots, 0, 0, this.dots, -left * this.dots, -top * this.dots);
+    return { canvas, c };
+  },
+
+  put(c, { path, fill, stroke, width }) {
+    c.lineCap = c.lineJoin = "round";
+    if (fill !== "none") { c.fillStyle = fill; c.fill(path); }
+    if (stroke !== "none") { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(path); }
+  },
+
+  stroke(c, { path, length, color, width, from, to }, pen) {
+    const part = limit((pen - from) / (to - from));
+    if (!part) return;
+    c.strokeStyle = color;
+    // It is put down gently
+    c.lineWidth = width * (.35 + .65 * Math.min(1, part * 5));
+    c.setLineDash(part >= 1 ? [] : [length * part, 999]);
+    c.stroke(path);
+    c.setLineDash([]);
+  },
+
+  /** On the flat ribbon, once it is out of the book. */
+  write() {
+    const writing = limit((this.time - 1.15) / 1.6), { c } = this.flat, { left, top, width, height } = this.RIBBON;
+    this.pen = writing * .55 + smooth(writing) * .45;
+    this.isWritten = this.pen >= 1;
+    c.clearRect(left, top, width, height);
+    for (const it of this.cloth) this.put(c, it);
+    c.lineCap = "square";
+    c.lineJoin = "miter";
+    for (const layer of this.letters) for (const it of layer) this.stroke(c, it, this.pen);
   },
 
   draw() {
-    const share = (this.time - .25) / 1.8, open = Math.min(1, Math.max(0, share / .62));
-    const shift = -200 * (1 - (this.soft(open) * .35 + (1 - (1 - open) ** 4) * .65));
-    for (const { path, parts, points, slides } of this.bent) {
-      for (const [i, x, y] of points) {
-        const at = slides ? x + shift : x;
-        parts[i] = `${at.toFixed(2)},${(y + this.height(at)).toFixed(2)}`;
-      }
-      path.setAttribute("d", parts.join(""));
+    if (!this.flat) return;
+    if (!this.isWritten) this.write();
+    const c = this.canvas.getContext("2d"), { dots } = this, { left, top, width, height } = this.RIBBON;
+    const open = limit((this.time - .25) / 1.12), shift = -200 * (1 - (smooth(open) * .35 + (1 - (1 - open) ** 4) * .65));
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "source-over";
+    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    c.save();
+    c.beginPath();
+    c.rect((72 - this.LEFT) * dots, 0, this.canvas.width, this.canvas.height);
+    c.clip();
+    // In narrow strips, each of them as steep as the ribbon is there
+    const count = 52, step = width / count;
+    for (let i = 0; i < count; i++) {
+      const x = left + i * step + shift, y = this.height(x), steep = (this.height(x + step) - y) / step;
+      if (x + step < 72) continue;
+      const more = i < count - 1 ? .35 : 0;
+      c.setTransform(1, steep, 0, 1, (x - this.LEFT) * dots, (y + top - this.TOP) * dots);
+      c.drawImage(this.flat.canvas, i * step * dots, 0, (step + more) * dots, height * dots, 0, 0, (step + more) * dots, height * dots);
     }
-    if (this.isWritten) return;
-    const writing = Math.min(1, Math.max(0, (share - .2) / .8)), pen = writing * .55 + this.soft(writing) * .45;
-    this.isWritten = pen >= 1;
-    for (const { path, length, width, from, to } of [...this.letters.flat(), ...this.curls]) {
-      const part = Math.min(1, Math.max(0, (pen - from) / (to - from)));
-      path.style.visibility = part ? "" : "hidden";
-      path.setAttribute("stroke-dasharray", part >= 1 ? "none" : `${length * part} 999`);
-      // It is put down gently
-      path.setAttribute("stroke-width", width * (.35 + .65 * Math.min(1, part * 5)));
+    // The light comes from above: where it goes down it is a little darker, with the letters
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "source-atop";
+    const shade = c.createLinearGradient((72 - this.LEFT) * dots, 0, (266 - this.LEFT) * dots, 0);
+    for (let i = 0; i <= 16; i++) {
+      const x = 72 + 194 * i / 16, steep = (this.height(x + 1) - this.height(x - 1)) / 2;
+      shade.addColorStop(i / 16, steep > 0 ? `rgba(20,14,30,${limit(steep * 1.15, 0, .3)})` : `rgba(255,246,220,${limit(-steep * .5, 0, .12)})`);
     }
+    c.fillStyle = shade;
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    c.restore();
+    c.drawImage(this.book.canvas, 0, 0);
+    c.setTransform(dots, 0, 0, dots, -this.LEFT * dots, -this.TOP * dots);
+    c.lineCap = c.lineJoin = "round";
+    for (const it of this.curls) this.stroke(c, it, this.pen);
+  },
+
+  restart() {
+    this.time = 0;
+    this.isWritten = false;
+    this.draw();
   },
 
   start() {
     if (isStill()) {
       this.time = 1000;
+      this.isWritten = false;
       return this.draw();
     }
-    let last = 0, isSeen = true, drawn = 0;
+    this.isStarted = true;
+    this.wake();
+  },
+
+  wake() {
+    if (this.isMoving || !this.isStarted || !this.isSeen) return;
+    this.isMoving = true;
+    let last = 0, drawn = 0;
     const frame = (now) => {
-      if (!isSeen) { last = 0; this.isMoving = false; return; }
+      this.isMoving = this.isSeen;
+      if (!this.isSeen) return;
       this.time += last ? Math.min((now - last) / 1000, .05) : 0;
       last = now;
       // The slow swaying doesn't need every frame
       if (!this.isWritten || now - drawn > 30) { this.draw(); drawn = now; }
       requestAnimationFrame(frame);
     };
-    new IntersectionObserver(([it]) => {
-      isSeen = it.isIntersecting;
-      if (isSeen && !this.isMoving) { this.isMoving = true; requestAnimationFrame(frame); }
-    }).observe(this.svg);
+    requestAnimationFrame(frame);
   }
 };
+new IntersectionObserver(([it]) => { banner.isSeen = it.isIntersecting; banner.wake(); }).observe(banner.canvas);
+addEventListener("resize", () => { if (banner.shown !== innerWidth) { banner.shown = innerWidth; banner.measure(); } });
 
 // ---- The two pictures ----
 
-const evening = new Night(document.querySelector(".evening .picture"));
-const home = new Night(document.querySelector(".home .picture"), { camera: 620, stars: 40, house: true });
+/** The story goes on with every step: what has been told stays, until the next sentence begins. */
+const lines = [...document.querySelectorAll(".evening .story span")], sentences = [...document.querySelectorAll(".evening .story")];
+function tell({ x, rest, doorway, gone }) {
+  const way = (x - rest) / (doorway - rest);
+  const told = gone > .5 ? 7 : way > .74 ? 6 : way > .46 ? 5 : way > .16 ? 4 : x > rest * .78 ? 3 : x > rest * .36 ? 2 : 1;
+  if (told === tell.last) return;
+  tell.last = told;
+  lines.forEach((line, i) => line.classList.toggle("told", i < told));
+  sentences.forEach((sentence, i) => sentence.classList.toggle("now", i === (told < 4 ? 0 : told < 7 ? 1 : 2)));
+}
+
+const hint = document.querySelector(".hint");
+const evening = new Night(document.querySelector(".evening .picture"), { isStill, onStep: tell });
+const home = new Night(document.querySelector(".home .picture"), { isStill, isHome: true });
 for (const night of [evening, home]) night.measure();
 // Already on the way when the last picture comes into view
-home.arrive(Math.max(-20, home.house - 245));
+home.arrive(Math.max(home.first - 20, home.house - 245));
 
 function choose(icon) {
   const colors = nightOf(icon), style = document.documentElement.style;
@@ -204,51 +284,88 @@ choose(ICONS.find((it) => it.id === (asked.get("color") ?? memory.get("ruina-col
 
 // ---- What happens when ----
 
-const rest = () => evening.width > 420 ? evening.width * .56 : evening.width * .3;
 function begin() {
   banner.start();
-  if (isStill()) return evening.arrive(rest());
-  evening.walk(rest());
+  evening.walk(evening.rest, 34);
+  setTimeout(() => hint.classList.add("told"), 9500);
 }
-// Tap on the ground, and the walker goes there
-document.querySelector(".evening").addEventListener("click", (event) => {
-  if (event.target.closest("a, button")) return;
-  const x = (event.clientX - evening.box.getBoundingClientRect().left) / evening.scale;
-  if (isStill()) evening.arrive(x); else evening.walk(x, { speed: 52 });
-});
+
+for (const night of [evening, home]) {
+  const place = night.box.parentElement, isOther = (event) => event.target.closest("a, button");
+  // Tap on them, and they are happy. Tap on the ground, and they go there; for as long as the button is held, they go on
+  place.addEventListener("click", (event) => {
+    if (isOther(event)) return;
+    const at = night.placeOf(event);
+    if (night.isWalkerAt(at)) return night.pet();
+    if (night === home) return;
+    hint.classList.add("used");
+    if (!night.wasHeld) night.walk(at[0]);
+  });
+  place.addEventListener("pointermove", (event) => {
+    const at = night.placeOf(event);
+    place.style.cursor = !isOther(event) && night.isWalkerAt(at) ? "pointer" : "";
+    if (night.held) night.held[0] = at[0] - night.camera;
+  });
+  if (night === home) continue;
+  let wait = 0;
+  place.addEventListener("pointerdown", (event) => {
+    night.wasHeld = false;
+    const at = night.placeOf(event);
+    if (event.button || isOther(event) || night.isWalkerAt(at) || isStill()) return;
+    const held = [at[0] - night.camera];
+    wait = setTimeout(() => { night.wasHeld = true; night.held = held; night.wake(); }, 260);
+  });
+  for (const kind of ["pointerup", "pointercancel", "blur"]) addEventListener(kind, () => {
+    clearTimeout(wait);
+    if (night.held) { night.held = null; hint.classList.add("used"); }
+  });
+  // Holding a finger there is meant for the walker, not for a menu
+  place.addEventListener("contextmenu", (event) => { if (night.wasHeld || wait && !isOther(event) && event.pointerType === "touch") event.preventDefault(); });
+}
 new IntersectionObserver(([it], observer) => {
   if (!it.isIntersecting) return;
   observer.disconnect();
-  const door = home.house + 5;
-  if (isStill()) return home.arrive(door, { enter: true });
-  home.walk(door, { speed: 46, enter: true });
+  // Who has already been brought home is there
+  if (evening.gone > .5) home.arrive(home.doorway, true); else home.walk(home.doorway, 46);
+  home.wake();
 }, { threshold: .55 }).observe(home.box);
 
-document.fonts.load("40px Garamond").finally(() => setUpShelf(isStill));
-
 const curtain = document.getElementById("opening");
+let hasShelf = false;
+/** When there is time for it, and one book after the other: the opening must not wait for them. */
+function fillShelf() {
+  removeEventListener("scroll", fillShelf);
+  if (hasShelf) return;
+  hasShelf = true;
+  document.fonts.load("40px Garamond").finally(() => setUpShelf(isStill));
+}
 function open() {
   memory.set("ruina-opening", "seen");
   curtain.hidden = false;
+  evening.isAwake = false;
   return Opening.play(curtain, ICONS[0], "#2A4384", {
-    leaving() { document.documentElement.classList.remove("opening"); begin(); },
-    over() { curtain.hidden = true; }
+    leaving() { evening.isAwake = true; begin(); },
+    over() { curtain.hidden = true; document.documentElement.classList.remove("opening"); }
   });
 }
 if (document.documentElement.classList.contains("opening")) {
-  const scene = open();
-  // For looking at one moment of it
-  if (asked.has("at")) { scene.stop(); scene.draw(+asked.get("at")); }
+  // First everything else, so that nothing is in the way
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const scene = open();
+    // For looking at one moment of it
+    if (asked.has("at")) { scene.stop(); scene.draw(+asked.get("at")); }
+  }));
 } else {
   curtain.hidden = true;
   begin();
 }
+// It is further down, so it can wait until the name is written, or until somebody goes there
+addEventListener("scroll", fillShelf, { passive: true });
+setTimeout(fillShelf, document.documentElement.classList.contains("opening") ? 7500 : 3200);
 document.getElementById("again").addEventListener("click", () => {
   scrollTo({ top: 0, behavior: "instant" });
-  banner.time = 0;
-  banner.isWritten = false;
-  banner.draw();
-  evening.arrive(-30);
-  document.documentElement.classList.add("opening");
+  banner.isStarted = false;
+  banner.restart();
+  evening.arrive(START);
   open();
 });

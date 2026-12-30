@@ -92,7 +92,17 @@ function setUpShelf(isStill) {
   const dialog = document.getElementById("open-book"), book = dialog.querySelector(".tome");
   const [front, inner] = dialog.querySelectorAll(".lid canvas"), page = dialog.querySelector(".text");
 
-  for (const button of document.querySelectorAll(".shelf button")) {
+  // One book after the other, whenever there is time
+  const buttons = [...document.querySelectorAll(".shelf button")], later = window.requestIdleCallback ?? ((it) => setTimeout(it, 30));
+  const next = () => {
+    const button = buttons.shift();
+    if (!button) return;
+    bind(button);
+    later(next, { timeout: 200 });
+  };
+  next();
+
+  function bind(button) {
     const look = BINDINGS[button.dataset.book];
     const marbled = [look.cloth, "#F0E8CD", "#1C2F60", look.foil, "#8E2B3A"];
     const stand = button.querySelector(".stand");

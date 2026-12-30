@@ -73,17 +73,29 @@ const Opening = (() => {
 
     let width, height, unit, farthest;
     function measure() {
-      const dots = Math.min(devicePixelRatio || 1, 2);
-      width = innerWidth;
+      width = document.documentElement.clientWidth;
       height = innerHeight;
+      const dots = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (width * height)));
       canvas.width = width * dots;
       canvas.height = height * dots;
       c.setTransform(dots, 0, 0, dots, 0, 0);
+      paintGlow();
       unit = Math.min(width * .7, height * .42) / 74;
       // How large the corner has to be until nothing but it is on the screen
       farthest = 1.05 * Math.max(unit, ...corners.map(([x, y]) => Math.min(
         width / 2 / Math.max(Math.abs(x - HIT[0]), .01), height / 2 / Math.max(Math.abs(y - HIT[1]), .01)
       )));
+    }
+
+    /** Lamp light on the desk. It is so soft that a small picture of it is enough. */
+    const glow = document.createElement("canvas");
+    function paintGlow() {
+      const w = glow.width = Math.ceil(width / 6), h = glow.height = Math.ceil(height / 6), g = glow.getContext("2d");
+      const shade = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * .62);
+      shade.addColorStop(0, light);
+      shade.addColorStop(1, icon.bg);
+      g.fillStyle = shade;
+      g.fillRect(0, 0, w, h);
     }
 
     /** The corner in pieces: each has the part of it that is nearest to its own middle. */
@@ -276,12 +288,8 @@ const Opening = (() => {
       const size = mix(unit * .45, unit, grown), scale = size * Math.exp(Math.log(farthest / unit) * move);
       c.fillStyle = icon.bg;
       c.fillRect(0, 0, width, height);
-      const glow = c.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * .62);
-      glow.addColorStop(0, light);
-      glow.addColorStop(1, icon.bg);
       c.globalAlpha = .5 * easeInOut(progress(now, 200, 900));
-      c.fillStyle = glow;
-      c.fillRect(0, 0, width, height);
+      c.drawImage(glow, 0, 0, width, height);
       c.globalAlpha = 1;
       c.lineCap = c.lineJoin = "round";
       inside(() => {
