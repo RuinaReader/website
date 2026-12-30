@@ -319,10 +319,13 @@ class Night {
       if (this.door > 0) {
         this.glow(c, 1, -14, 92, "255,208,120", .5 * this.door);
         const open = new Path2D();
-        open.rect(-10, -44, 22 * this.door, 43);
+        open.rect(-11, -44, 24 * this.door, 43.6);
         c.clip(open);
-        c.fillStyle = "#FFE2A0";
+        // A little larger than the door, or a dark line of the wood stays around the light
+        c.fillStyle = c.strokeStyle = "#FFE2A0";
+        c.lineWidth = 1;
         c.fill(new Path2D(DOOR));
+        c.stroke(new Path2D(DOOR));
       }
       c.restore();
     }
