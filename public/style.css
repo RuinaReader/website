@@ -27,7 +27,11 @@ main > section { max-width: 1180px; margin: 0 auto; padding: clamp(60px, 8vw, 11
 .home { height: clamp(420px, 46vw, 620px); margin-top: clamp(60px, 8vw, 110px); background: var(--ground); }
 .picture, .picture > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .evening { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.picture .moon { will-change: transform; }
+.picture .moon { will-change: translate; transition: scale .3s; }
+.moon-button { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.moon-button:disabled { cursor: default; }
+.evening:has(.moon-button:enabled:hover) .moon { scale: 1.06; }
+.evening:has(.moon-button:enabled:active) .moon { scale: .97; }
 .stars i { position: absolute; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; animation: twinkle 4s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .15; } }
 .intro { position: relative; max-width: 1180px; margin: 0 auto; padding: clamp(36px, 9svh, 100px) var(--gutter) 0; }
@@ -131,7 +135,7 @@ footer .links { margin-top: .9em; }
 @media print {
   @page { margin: 18mm; }
   html, body { background: #fff; color: #111; font-size: 11.5pt; }
-  #opening, .picture, .story, .stories, .colors, .shelf button, #again, h1 canvas, footer .get { display: none !important; }
+  #opening, .picture, .story, .stories, .colors, .shelf button, .moon-button, #again, h1 canvas, footer .get { display: none !important; }
   .js h1 span { position: static; clip-path: none; font-size: 48pt; }
   .evening, .home { height: auto; margin: 0; background: none; color: #111; }
   .intro, main > section, footer { padding: 0 0 18pt; max-width: none; text-align: left; }

@@ -5,6 +5,12 @@
 
 const HEIGHT = 428, GROUND = 330, WAVE = 9, LANTERN = 74, START = -30;
 const DARK = "#081126", COAT = "#D9503F";
+/** The dark spots on the moon, each from one point to another, with its radius: as craters, and as the signs of the button. */
+const SPOTS = {
+  craters: [[-10, -9, -10, -9, 6], [9, 8, 9, 8, 8], [6, -15, 6, -15, 3.4]],
+  pause: [[-7.5, -9, -7.5, 9, 4.4], [7.5, -9, 7.5, 9, 4.4], [7.5, -9, 7.5, -9, 4.4]],
+  play: [[-4.5, -8, -4.5, 8, 5], [-4.5, 8, 9, 0, 5], [9, 0, -4.5, -8, 5]]
+};
 const DOOR = "M-10,0 V-31 A11,11 0 0 1 12,-31 V0 Z";
 const HEART = "M0,3.4 C-1.6,1.9 -4.6,-.4 -4.6,-2.9 C-4.6,-4.7 -3.3,-5.8 -2,-5.8 C-1.1,-5.8 -.4,-5.3 0,-4.5 C.4,-5.3 1.1,-5.8 2,-5.8 C3.3,-5.8 4.6,-4.7 4.6,-2.9 C4.6,-.4 1.6,1.9 0,3.4 Z";
 
@@ -14,8 +20,8 @@ const smooth = (value) => (value = limit(value), value * value * (3 - 2 * value)
 
 class Night {
   /** @param isHome show only the end of the path, with the house. Otherwise show all of it. */
-  constructor(box, { isHome = false, isStill, onStep }) {
-    Object.assign(this, { box, isHome, isStill, onStep, camera: 0, x: START, target: null, speed: 34 });
+  constructor(box, { isHome = false, isStill, onStep, button }) {
+    Object.assign(this, { box, isHome, isStill, onStep, button, sign: "craters", spots: SPOTS.craters, dark: 0, camera: 0, x: START, target: null, speed: 34 });
     this.sky = box.appendChild(document.createElement("canvas"));
     this.stars = box.appendChild(document.createElement("div"));
     this.moon = box.appendChild(document.createElement("canvas"));
@@ -51,6 +57,7 @@ class Night {
     }
     this.moon.width = this.moon.height = 104 * this.scale * dots;
     this.moon.style.width = this.moon.style.height = `${104 * this.scale}px`;
+    if (this.button) this.button.style.width = this.button.style.height = `${68 * this.scale}px`;
     this.moon.getContext("2d").setTransform(this.scale * dots, 0, 0, this.scale * dots, 52 * this.scale * dots, 52 * this.scale * dots);
 
     this.first = this.isHome ? 620 : 0;
@@ -59,6 +66,10 @@ class Night {
     this.house = this.last + place;
     this.doorway = this.house + 5;
     this.rest = this.restingPlace();
+    if (this.isEntering) {
+      this.target = this.doorway;
+      if (this.gone) this.x = this.doorway;
+    }
     this.follow();
     this.paint();
   }
@@ -108,7 +119,7 @@ class Night {
   /** The parts that don't move: the sky and everything in it. */
   paint() {
     if (!this.colors || !this.width) return;
-    const c = this.sky.getContext("2d"), { sky, ground, moon, spot, star } = this.colors, w = this.width;
+    const c = this.sky.getContext("2d"), { sky, ground, star } = this.colors, w = this.width;
     // The last picture fades in from the page above it
     c.fillStyle = ground;
     c.fillRect(0, 0, w, HEIGHT);
@@ -124,15 +135,52 @@ class Night {
       element.style.cssText = `left:${x / w * 100}%;top:${y / HEIGHT * 100}%;width:${size * 2 * this.scale}px;background:${star};animation-delay:-${(i * 1.7 % 5).toFixed(1)}s;animation-duration:${3 + i % 4}s`;
       this.stars.append(element);
     }
-    const m = this.moon.getContext("2d");
-    m.clearRect(-52, -52, 104, 104);
-    m.globalAlpha = .13;
-    dot(m, 0, 0, 50, moon);
-    m.globalAlpha = 1;
-    dot(m, 0, 0, 34, moon);
-    for (const [x, y, r] of [[-10, -9, 6], [9, 8, 8], [6, -15, 3.4]]) dot(m, x, y, r, spot);
+    this.paintMoon();
     this.paintLand();
     this.paintWalker();
+  }
+
+  paintMoon() {
+    const c = this.moon.getContext("2d"), { moon, spot, ground } = this.colors;
+    c.clearRect(-52, -52, 104, 104);
+    c.fillStyle = moon;
+    for (const [radius, strength] of [[50, .13], [34, 1]]) {
+      c.globalAlpha = strength;
+      c.beginPath();
+      c.arc(0, 0, radius, 0, 7);
+      c.fill();
+    }
+    c.strokeStyle = spot;
+    // The signs are darker than the craters. A browser that doesn't know color-mix keeps the color of the craters
+    c.strokeStyle = `color-mix(in srgb, ${ground} ${this.dark * 32}%, ${spot})`;
+    c.lineCap = "round";
+    for (const [x1, y1, x2, y2, r] of this.spots) {
+      c.lineWidth = r * 2;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      // A line without any length would not be drawn
+      c.lineTo(x2 + .01, y2);
+      c.stroke();
+    }
+  }
+
+  /** The moon is the button: its craters turn into the sign for pause or play. At home it is just the moon again. */
+  turnMoon(seconds) {
+    if (!this.button) return;
+    const sign = this.gone > 0 || this.isEntering && !this.isWalking ? "craters" : this.isWalking ? "pause" : "play";
+    if (sign !== this.sign) {
+      this.sign = sign;
+      this.button.disabled = sign === "craters";
+      this.button.setAttribute("aria-label", sign === "pause" ? "Pause the walk" : "Continue the walk");
+    }
+    const spots = SPOTS[sign];
+    this.isTurning = this.spots !== spots;
+    if (!this.isTurning) return;
+    const part = this.isStill() ? 1 : Math.min(1, seconds * 11);
+    this.spots = this.spots.map((spot, i) => spot.map((it, n) => it + (spots[i][n] - it) * part));
+    this.dark += ((sign !== "craters") - this.dark) * part;
+    if (this.spots.every((spot, i) => spot.every((it, n) => Math.abs(it - spots[i][n]) < .05))) this.spots = spots;
+    this.paintMoon();
   }
 
   /** The parts that pass by. Hills further away move more slowly. */
@@ -143,7 +191,8 @@ class Night {
     c.clearRect(0, 0, w, HEIGHT);
     const [x, y] = this.isHome ? [w * (this.isNarrow ? .2 : .115), this.isNarrow ? 176 : 108]
       : this.isNarrow ? [w * .77, 232 - 14 * way] : [w * (.79 + .09 * way), 118 - 54 * way];
-    this.moon.style.transform = `translate(${(x - 52) * this.scale}px, ${(y - 52) * this.scale}px)`;
+    this.moon.style.translate = `${(x - 52) * this.scale}px ${(y - 52) * this.scale}px`;
+    if (this.button) this.button.style.translate = `${(x - 34) * this.scale}px ${(y - 34) * this.scale}px`;
 
     this.ridge(c, .22, 268, 20, far, 0, 0);
     // The last trees stand before the house
@@ -371,19 +420,31 @@ class Night {
     this.wake();
   }
 
+  /** All the way home, without stopping. It takes about as long on a small screen as on a large one. */
+  walkHome() {
+    this.walk(this.doorway, limit((this.doorway - this.rest) / 13, 56, 92));
+  }
+
+  stop() {
+    if (this.gone > 0) return;
+    this.target = this.x;
+    this.isEntering = false;
+    this.wake();
+  }
+
   /** Puts the walker there right away, without walking. */
   arrive(x, isInside = false) {
-    Object.assign(this, { x, target: x, isEntering: isInside, pace: 0, door: +isInside, gone: +isInside, facing: 1 });
+    Object.assign(this, { x, target: x, isEntering: isInside, pace: 0, door: +isInside, gone: +isInside, facing: 1, isWalking: false });
     this.follow();
     this.paintLand();
     this.paintWalker();
+    this.turnMoon(1);
     this.onStep?.(this);
   }
 
   /** Moves everything forward by some seconds. */
   step(seconds) {
     this.time += seconds;
-    if (this.held) this.walk(this.held[0] + this.camera, 64);
     const way = this.target === null ? 0 : this.target - this.x, isThere = Math.abs(way) < .6;
     // When they come out, they wait for the door first
     const isOut = this.isEntering || this.gone <= .5;
@@ -392,7 +453,7 @@ class Night {
     if (!isThere && isOut) {
       this.facing = Math.sign(way);
       this.x += Math.sign(way) * Math.min(Math.abs(way), this.speed * seconds);
-      this.stride += seconds * Math.min(this.speed, 46) / 26;
+      this.stride += seconds * Math.min(this.speed, 60) / 26;
       const camera = this.camera;
       this.follow();
       if (camera !== this.camera) this.paintLand();
@@ -403,7 +464,9 @@ class Night {
     if (this.hop > 0) this.hop = this.hop + seconds / .38 >= 1 ? 0 : this.hop + seconds / .38;
     for (const heart of this.hearts) heart.age += seconds;
     this.hearts = this.hearts.filter((it) => it.age < 1.5);
-    this.isBusy = !isThere || this.pace > .02 || this.hop > 0 || this.hearts.length > 0 ||
+    this.isWalking = !isThere;
+    this.turnMoon(seconds);
+    this.isBusy = !isThere || this.isTurning || this.pace > .02 || this.hop > 0 || this.hearts.length > 0 ||
       (this.door > 0 && this.door < 1) || (this.gone > 0 && this.gone < 1);
     this.onStep?.(this);
   }

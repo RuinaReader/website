@@ -6,7 +6,8 @@ const isStill = () => still.matches;
 /** Saved in the browser, if it allows that. None of it is sent anywhere. */
 const memory = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* Then it forgets */ } }
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* Then it forgets */ } },
+  remove(key) { try { localStorage.removeItem(key); } catch { /* Nothing was saved */ } }
 };
 
 // ---- Colors ----
@@ -235,6 +236,7 @@ const lines = [...document.querySelectorAll(".evening .story span")], sentences 
 function tell({ x, rest, doorway, gone }) {
   const way = (x - rest) / (doorway - rest);
   const told = gone > .5 ? 7 : way > .74 ? 6 : way > .46 ? 5 : way > .16 ? 4 : x > rest * .78 ? 3 : x > rest * .36 ? 2 : 1;
+  if (x > rest - 1) hint.classList.add("told");
   if (told === tell.last) return;
   tell.last = told;
   lines.forEach((line, i) => line.classList.toggle("told", i < told));
@@ -242,11 +244,15 @@ function tell({ x, rest, doorway, gone }) {
 }
 
 const hint = document.querySelector(".hint");
-const evening = new Night(document.querySelector(".evening .picture"), { isStill, onStep: tell });
+const moon = document.createElement("button");
+moon.type = "button";
+moon.className = "moon-button";
+moon.disabled = true;
+moon.setAttribute("aria-label", "Continue the walk");
+document.querySelector(".evening .stories").before(moon);
+const evening = new Night(document.querySelector(".evening .picture"), { isStill, onStep: tell, button: moon });
 const home = new Night(document.querySelector(".home .picture"), { isStill, isHome: true });
 for (const night of [evening, home]) night.measure();
-// Start walking as soon as the last picture comes into view
-home.arrive(Math.max(home.first - 20, home.house - 245));
 
 function choose(icon) {
   const colors = nightOf(icon), style = document.documentElement.style;
@@ -286,49 +292,43 @@ choose(ICONS.find((it) => it.id === (asked.get("color") ?? memory.get("ruina-col
 
 function begin() {
   banner.start();
-  evening.walk(evening.rest, 34);
-  setTimeout(() => hint.classList.add("told"), 9500);
+  evening.walk(evening.rest, 48);
 }
 
 for (const night of [evening, home]) {
   const place = night.box.parentElement, isOther = (event) => event.target.closest("a, button");
-  // Tap the walker to pet them. Tap the ground and they walk there. Hold, and they keep walking
+  // Tap the walker to pet them. Tap ahead of them and they walk all the way home. Tap behind them and they walk back there
   place.addEventListener("click", (event) => {
     if (isOther(event)) return;
     const at = night.placeOf(event);
     if (night.isWalkerAt(at)) return night.pet();
     if (night === home) return;
     hint.classList.add("used");
-    if (!night.wasHeld) night.walk(at[0]);
+    if (at[0] > night.x) night.walkHome(); else night.walk(at[0], 64);
   });
   place.addEventListener("pointermove", (event) => {
-    const at = night.placeOf(event);
-    place.style.cursor = !isOther(event) && night.isWalkerAt(at) ? "pointer" : "";
-    if (night.held) night.held[0] = at[0] - night.camera;
+    place.style.cursor = !isOther(event) && night.isWalkerAt(night.placeOf(event)) ? "pointer" : "";
   });
-  if (night === home) continue;
-  let wait = 0;
-  place.addEventListener("pointerdown", (event) => {
-    night.wasHeld = false;
-    const at = night.placeOf(event);
-    if (event.button || isOther(event) || night.isWalkerAt(at) || isStill()) return;
-    const held = [at[0] - night.camera];
-    wait = setTimeout(() => { night.wasHeld = true; night.held = held; night.wake(); }, 260);
-  });
-  for (const kind of ["pointerup", "pointercancel", "blur"]) addEventListener(kind, () => {
-    clearTimeout(wait);
-    if (night.held) { night.held = null; hint.classList.add("used"); }
-  });
-  // Holding a finger there is meant for the walker, not for a menu
-  place.addEventListener("contextmenu", (event) => { if (night.wasHeld || wait && !isOther(event) && event.pointerType === "touch") event.preventDefault(); });
 }
-new IntersectionObserver(([it], observer) => {
+moon.addEventListener("click", () => {
+  hint.classList.add("used");
+  if (evening.isWalking) evening.stop(); else evening.walkHome();
+});
+
+/** The last picture: the walker gets home when you scroll down to it. */
+const arrival = new IntersectionObserver(([it]) => {
   if (!it.isIntersecting) return;
-  observer.disconnect();
+  arrival.disconnect();
   // If the walker already got home at the top of the page, they are inside here too
   if (evening.gone > .5) home.arrive(home.doorway, true); else home.walk(home.doorway, 46);
   home.wake();
-}, { threshold: .55 }).observe(home.box);
+}, { threshold: .55 });
+function waitForArrival() {
+  // Start walking as soon as the last picture comes into view
+  home.arrive(Math.max(home.first - 20, home.house - 245));
+  arrival.observe(home.box);
+}
+waitForArrival();
 
 const curtain = document.getElementById("opening");
 let hasShelf = false;
@@ -340,12 +340,17 @@ function fillShelf() {
   document.fonts.load("40px Garamond").finally(() => setUpShelf(isStill));
 }
 function open() {
-  memory.set("ruina-opening", "seen");
   curtain.hidden = false;
   evening.isAwake = false;
   return Opening.play(curtain, ICONS[0], "#2A4384", {
-    leaving() { evening.isAwake = true; begin(); },
-    over() { curtain.hidden = true; document.documentElement.classList.remove("opening"); }
+    leaving() {
+      memory.set("ruina-opening", "seen");
+      // This takes away the dark background, so that the page shows between the pieces
+      document.documentElement.classList.remove("opening");
+      evening.isAwake = true;
+      begin();
+    },
+    over() { curtain.hidden = true; }
   });
 }
 if (document.documentElement.classList.contains("opening")) {
@@ -364,8 +369,12 @@ addEventListener("scroll", fillShelf, { passive: true });
 setTimeout(fillShelf, document.documentElement.classList.contains("opening") ? 7500 : 3200);
 document.getElementById("again").addEventListener("click", () => {
   scrollTo({ top: 0, behavior: "instant" });
+  // As if it were the first visit again, until the intro has been seen
+  memory.remove("ruina-opening");
   banner.isStarted = false;
   banner.restart();
+  hint.classList.remove("told", "used");
   evening.arrive(START);
+  waitForArrival();
   open();
 });
