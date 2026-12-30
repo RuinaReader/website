@@ -235,7 +235,7 @@ addEventListener("resize", () => { if (banner.shown !== innerWidth) { banner.sho
 const lines = [...document.querySelectorAll(".evening .story span")], sentences = [...document.querySelectorAll(".evening .story")];
 function tell({ x, rest, doorway, gone }) {
   const way = (x - rest) / (doorway - rest);
-  const told = gone > .5 ? 7 : way > .74 ? 6 : way > .46 ? 5 : way > .16 ? 4 : x > rest * .78 ? 3 : x > rest * .36 ? 2 : 1;
+  const told = gone > .5 ? 7 : way > .55 ? 6 : way > .29 ? 5 : way > .06 ? 4 : x > rest * .78 ? 3 : x > rest * .36 ? 2 : 1;
   if (x > rest - 1) hint.classList.add("told");
   if (told === tell.last) return;
   tell.last = told;

@@ -61,7 +61,7 @@ class Night {
     this.moon.getContext("2d").setTransform(this.scale * dots, 0, 0, this.scale * dots, 52 * this.scale * dots, 52 * this.scale * dots);
 
     this.first = this.isHome ? 620 : 0;
-    this.last = this.isHome ? 620 : limit(this.width * 1.6, 560, 1250);
+    this.last = this.isHome ? 620 : limit(this.width * .6, 260, 520);
     const place = this.isHome ? Math.max(this.width * .64, this.width - 270) : Math.min(this.width * .64, this.width - 118);
     this.house = this.last + place;
     this.doorway = this.house + 5;
@@ -440,7 +440,7 @@ class Night {
 
   /** All the way home, without stopping. It takes about as long on a small screen as on a large one. */
   walkHome() {
-    this.walk(this.doorway, limit((this.doorway - this.rest) / 13, 56, 92));
+    this.walk(this.doorway, limit((this.doorway - this.rest) / 8, 54, 92));
   }
 
   stop() {
