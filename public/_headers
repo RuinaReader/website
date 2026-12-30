@@ -5,3 +5,7 @@
 /fonts/*
   ! Cache-Control
   Cache-Control: public, max-age=2592000
+# Without this, Cloudflare adds its visitor counter to the page
+/
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
