@@ -15,6 +15,8 @@ The intro only plays once. Use `index.html?opening` to play it again, and `?colo
 
 The page loads nothing from other servers and has no cookies. The browser remembers two things, and keeps them to itself: that you have seen the intro, and the color you picked.
 
+There is no visitor counter on the page. Cloudflare sends out the files, and like any web server it knows how often. `tools/visits.py` shows those totals per day: how often the page was opened, never by whom.
+
 The page is at [ruina.syu.nl.eu.org](https://ruina.syu.nl.eu.org), on Cloudflare. `wrangler deploy` puts a new version online.
 
 GPL 3 or later, see [LICENSE](LICENSE). The font is [EB Garamond](https://github.com/octaviopardo/EBGaramond12), under the SIL Open Font License.
