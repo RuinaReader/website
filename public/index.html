@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruina, an e-book reader for Android</title>
+<meta name="description" content="A free and open-source e-book reader for Android. No account, no ads.">
+<meta name="theme-color" content="#142145">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Before anything is shown: the opening is only for the first visit, and not for people who don't want things to move
+  document.documentElement.classList.add("js");
+  try {
+    const asked = new URLSearchParams(location.search).has("opening");
+    if (asked || (!localStorage.getItem("ruina-opening") && !matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      document.documentElement.classList.add("opening");
+    }
+  } catch { /* Without storage it would come every time, so it doesn't come at all */ }
+</script>
+</head>
+<body>
+<canvas id="opening" aria-hidden="true"></canvas>
+
+<header class="evening">
+  <div class="picture" aria-hidden="true"></div>
+  <div class="intro">
+    <h1><span>Ruina</span><svg viewBox="13 19 253 74" aria-hidden="true"><clipPath id="in-the-book"><path d="M72,0H280V108H72Z"/></clipPath></svg></h1>
+    <p>An e-book reader for Android.<br>Free and open source.</p>
+    <a class="get" href="https://github.com/syulze/ruina/releases">Download the beta <small>For Android 6 and newer</small></a>
+  </div>
+  <p class="story">Late one evening someone set out with a lantern to find a quiet place to read.</p>
+</header>
+
+<main>
+  <section class="library">
+    <h2>Take one off the shelf</h2>
+    <ul class="shelf">
+      <li><button type="button" data-book="formats" data-title="Every|Format" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Every Format</span></button>
+        <div class="inside"><h3>Every Format</h3><p>EPUB, <span class="lining">FB2</span>, MOBI, DOCX, ODT, RTF, TXT, HTML, Markdown and more.</p><p>PDF works too, but it is still an experiment.</p></div></li>
+      <li><button type="button" data-book="series" data-title="Volume|One" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Volume One</span></button>
+        <div class="inside"><h3>Volume One</h3><p>And where is Volume Two? Right behind it. Ruina suggests which books belong to a series, and you decide.</p><p>You can also choose the picture that a series shows on the shelf.</p></div></li>
+      <li><button type="button" data-book="listen" data-title="Read|to me" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Read to me</span></button>
+        <div class="inside"><h3>Read to me</h3><p>Ruina reads your books aloud, and marks the sentence it is at.</p><p>It plays your audiobooks too.</p></div></li>
+      <li><button type="button" data-book="devices" data-title="Phone &amp;|Tablet" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Phone &amp; Tablet</span></button>
+        <div class="inside"><h3>Phone &amp; Tablet</h3><p>Stop reading on one, go on with the other. Your page, notes and ratings come along. If the two disagree, Ruina asks you.</p><p>For now this needs another app, Syncthing. Soon it will be enough to scan a code.</p></div></li>
+      <li><button type="button" data-book="extensions" data-title="Extra|Pages" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Extra Pages</span></button>
+        <div class="inside"><h3>Extra Pages</h3><p>Extensions add buttons, voices and other things that Ruina doesn’t have by itself.</p><p>Each one has to say what it wants to do before you install it.</p></div></li>
+      <li><button type="button" data-book="nothing" data-title="Ads and|Tracking" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Ads and Tracking</span></button>
+        <div class="inside"><h3>Ads and Tracking</h3><p class="blank">This page is empty on purpose. There are no accounts either.</p></div></li>
+    </ul>
+  </section>
+
+  <section class="shots" tabindex="0" aria-label="Pictures of the app">
+    <figure><img src="images/home.webp" width="540" height="1158" loading="lazy" alt="The home screen of Ruina"><figcaption>Home has the book you are reading, and the sentence where you stopped.</figcaption></figure>
+    <figure><img src="images/book.webp" width="540" height="1158" loading="lazy" alt="The page of a book in Ruina"><figcaption>If a book has no cover, Ruina binds one for it.</figcaption></figure>
+    <figure><img src="images/page.webp" width="540" height="1158" loading="lazy" alt="A page of text in Ruina"><figcaption>Font, size, margins and the space between the lines are up to you.</figcaption></figure>
+  </section>
+
+  <section class="colors">
+    <h2>Pick a color</h2>
+    <p>Ruina has eighteen icons. Try them on this page.</p>
+    <ul class="icons"></ul>
+  </section>
+</main>
+
+<section class="home" aria-label="The end of the story">
+  <div class="picture" aria-hidden="true"></div>
+  <p class="story">Over the hill, past the last of the trees, somebody had left a light on.</p>
+</section>
+<footer>
+  <a class="get" href="https://github.com/syulze/ruina/releases">Download the beta <small>For Android 6 and newer</small></a>
+  <p>A version for Linux is on the way. Ruina is free software under the <span class="lining">GPL 3</span>. It grew out of LxReader, which grew out of CoolReader.</p>
+  <p class="links"><a href="https://github.com/syulze/ruina">Source code</a> <a href="https://github.com/syulze/ruina/issues">Report a problem</a> <button type="button" id="again">See the opening again</button></p>
+</footer>
+
+<dialog id="open-book">
+  <div class="tome">
+    <div class="board"></div>
+    <article class="leaf"><div class="text"></div><button type="button" class="close">Put it back</button></article>
+    <div class="lid"><canvas></canvas><canvas></canvas></div>
+  </div>
+</dialog>
+
+<script src="drawings.js"></script>
+<script src="opening.js"></script>
+<script src="night.js"></script>
+<script src="books.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
