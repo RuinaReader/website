@@ -1,0 +1,10 @@
+{
+  // The website is only files: there is no code on the server
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "ruina-website",
+  "compatibility_date": "2026-12-15",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "ruina.syu.nl.eu.org", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

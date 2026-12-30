@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ruina, an e-book reader for Android</title>
 <meta name="description" content="A free and open-source e-book reader for Android. No account, no ads.">
+<link rel="canonical" href="https://ruina.syu.nl.eu.org/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ruina.syu.nl.eu.org/">
+<meta property="og:title" content="Ruina">
+<meta property="og:description" content="A free and open-source e-book reader for Android. No account, no ads.">
+<meta property="og:image" content="https://ruina.syu.nl.eu.org/images/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Someone with a lantern walks over the hills at night, under the name Ruina on a ribbon">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#142145">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>
-  // Runs before anything is drawn. The intro only plays on the first visit, and never if animations are turned off
-  document.documentElement.classList.add("js");
-  try {
-    const asked = new URLSearchParams(location.search).has("opening");
-    if (asked || (!localStorage.getItem("ruina-opening") && !matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-      document.documentElement.classList.add("opening");
-    }
-  } catch { /* Without storage it would play on every visit, so skip it */ }
-</script>
+<script src="first.js"></script>
 </head>
 <body>
 <canvas id="opening" aria-hidden="true"></canvas>

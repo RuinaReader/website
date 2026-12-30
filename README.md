@@ -4,6 +4,7 @@ The website for [Ruina](https://github.com/syulze/ruina), an e-book reader for A
 
 | File in `public` | What it is |
 | --- | --- |
+| `first.js` | Decides if the intro plays, before anything is drawn |
 | `opening.js` | The intro on the first visit: the book from the icon breaks, and we fly through its corner into the page |
 | `night.js` | The walker with the lantern, their path, and the house |
 | `books.js` | The books on the shelf |
@@ -13,5 +14,7 @@ The website for [Ruina](https://github.com/syulze/ruina), an e-book reader for A
 The intro only plays once. Use `index.html?opening` to play it again, and `?color=linen` to start with a different color.
 
 The page loads nothing from other servers and has no cookies. The browser remembers two things, and keeps them to itself: that you have seen the intro, and the color you picked.
+
+The page is at [ruina.syu.nl.eu.org](https://ruina.syu.nl.eu.org), on Cloudflare. `wrangler deploy` puts a new version online.
 
 GPL 3 or later, see [LICENSE](LICENSE). The font is [EB Garamond](https://github.com/octaviopardo/EBGaramond12), under the SIL Open Font License.
