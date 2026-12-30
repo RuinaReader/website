@@ -263,11 +263,15 @@ class Night {
     // The shadow of the roof on the wall
     band("#0000002b", 14, 27, 66);
     c.restore();
-    // The pages, the cover over them, and a ribbon to find the place again
+    // The pages. The ribbon comes out between two of them, so the ones above it are drawn after it
+    const page = (deep) => line("#CDBF9C", .8, `M${roof(deep, 60.5)}`);
     band(paper, 4, 17, 63);
-    for (const deep of [8.2, 11.2, 14.2]) line("#CDBF9C", .8, `M${roof(deep, 60.5)}`);
+    page(14.2);
+    shape("#D9503F", "M54.5,-68 H60 V-27 L57.2,-30.5 L54.5,-27 Z");
+    band(paper, 4, 11.2, 63);
+    page(8.2);
+    page(11.2);
     band(cover, 0, 6, 68);
-    shape("#D9503F", "M55,-55 H60.5 V-26 L57.7,-29.5 L55,-26 Z");
 
     // Under the roof somebody is still awake
     const round = (r, color) => { c.beginPath(); c.arc(9, -68, r, 0, 7); c.fillStyle = color; c.fill(); };
