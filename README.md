@@ -1,6 +1,6 @@
 # The Ruina website
 
-The website for [Ruina](https://github.com/RuinaReader/ruina), an e-book reader for Android. Plain HTML, CSS and JavaScript: open `public/index.html` in a browser. There is nothing to build.
+The website for [Ruina](https://github.com/RuinaReader/ruina), an e-book reader for Android and Linux. Plain HTML, CSS and JavaScript: open `public/index.html` in a browser. There is nothing to build.
 
 | File in `public` | What it is |
 | --- | --- |

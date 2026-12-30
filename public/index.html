@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ruina, an e-book reader for Android</title>
-<meta name="description" content="A free and open-source e-book reader for Android. No account, no ads.">
+<title>Ruina, an e-book reader for Android and Linux</title>
+<meta name="description" content="A free and open-source e-book reader for Android and Linux. No account, no ads.">
 <link rel="canonical" href="https://ruina.syu.nl.eu.org/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ruina.syu.nl.eu.org/">
 <meta property="og:title" content="Ruina">
-<meta property="og:description" content="A free and open-source e-book reader for Android. No account, no ads.">
+<meta property="og:description" content="A free and open-source e-book reader for Android and Linux. No account, no ads.">
 <meta property="og:image" content="https://ruina.syu.nl.eu.org/images/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ruina, an e-book reader for Android. Free and open source. Someone with a lantern walks through the night under a full moon">
+<meta property="og:image:alt" content="Ruina, an e-book reader for Android and Linux. Free and open source. Someone with a lantern walks through the night under a full moon">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#142145">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
@@ -28,8 +28,8 @@
   <div class="picture" aria-hidden="true"></div>
   <div class="intro">
     <h1><span>Ruina</span><canvas aria-hidden="true"></canvas></h1>
-    <p>An e-book reader for Android.<br>Free and open source.</p>
-    <a class="get" href="https://github.com/RuinaReader/ruina/releases">Download the beta <small>On GitHub, for Android 6 and newer</small></a>
+    <p>An e-book reader for Android and Linux.<br>Free and open source.</p>
+    <a class="get" href="https://github.com/RuinaReader/ruina/releases">Download the beta <small>For Android 6 and newer, and for Linux</small></a>
   </div>
   <div class="stories">
     <p class="story now"><span class="told">Late one evening</span> <span>someone set out with a lantern</span> <span>to find a quiet place to read.</span></p>
@@ -44,13 +44,13 @@
     <h2>Take one off the shelf</h2>
     <ul class="shelf">
       <li><button type="button" data-book="formats" data-title="Many|Formats" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Many Formats</span></button>
-        <div class="inside"><h3>Many Formats</h3><p>EPUB, <span class="lining">FB2</span>, MOBI, DOCX, ODT, RTF, TXT, HTML, Markdown and more.</p><p>PDF works too, but it’s still experimental.</p></div></li>
+        <div class="inside"><h3>Many Formats</h3><p>EPUB, <span class="lining">FB2</span>, MOBI, DOCX, ODT, RTF, TXT, HTML, Markdown and more.</p><p>PDF is still experimental, and doesn’t work on Linux yet.</p></div></li>
       <li><button type="button" data-book="series" data-title="Volume|One" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Volume One</span></button>
         <div class="inside"><h3>Volume One</h3><p>And where is Volume Two? Right behind it. Ruina suggests which books belong to a series, and you decide.</p><p>You can also pick the picture a series shows on the shelf.</p></div></li>
       <li><button type="button" data-book="listen" data-title="Read|to Me" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Read to Me</span></button>
         <div class="inside"><h3>Read to Me</h3><p>Ruina reads your books aloud and highlights each sentence as it goes.</p><p>It plays your audiobooks too.</p></div></li>
       <li><button type="button" data-book="devices" data-title="Phone &amp;|Tablet" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Phone &amp; Tablet</span></button>
-        <div class="inside"><h3>Phone &amp; Tablet</h3><p>Stop reading on one, keep reading on the other. Your page, notes and ratings come with you. If the two don’t match, Ruina lets you choose.</p><p>For now, this needs another app called Syncthing. Soon you’ll just need to scan a code.</p></div></li>
+        <div class="inside"><h3>Phone &amp; Tablet</h3><p>Stop reading on one, keep reading on the other. Your books, pages and notes come with you, to your laptop too. If they don’t match, Ruina lets you choose.</p><p>To connect them, scan a code or type it in. You don’t need an account, and only your own devices can read what they send.</p></div></li>
       <li><button type="button" data-book="extensions" data-title="Extra|Pages" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Extra Pages</span></button>
         <div class="inside"><h3>Extra Pages</h3><p>Extensions add buttons, voices and other things Ruina doesn’t have on its own.</p><p>Each one has to tell you what it wants to do before you install it.</p></div></li>
       <li><button type="button" data-book="nothing" data-title="Ads and|Tracking" aria-haspopup="dialog"><span class="stand"><canvas></canvas></span><span class="title">Ads and Tracking</span></button>
@@ -65,6 +65,11 @@
     <figure><div class="tape"><img src="images/tape.webp" width="720" height="1520" loading="lazy" alt="The audiobook player in Ruina, a clear cassette with turning reels"><img class="wheel" src="images/wheel.webp" width="144" height="144" loading="lazy" alt=""><img class="wheel" src="images/wheel.webp" width="144" height="144" loading="lazy" alt=""></div><figcaption>Audiobooks play on a cassette, and the tape winds from one reel to the other as you listen.</figcaption></figure>
   </section>
 
+  <section class="desk" aria-label="Ruina on a laptop and several devices">
+    <figure><img src="images/linux.webp" width="1366" height="820" loading="lazy" alt="The library in Ruina on Linux, with a sidebar and nine books"><figcaption>The same shelf on Linux, with room for a mouse and a keyboard.</figcaption></figure>
+    <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="images/sync-still.webp"><img src="images/sync.webp" width="540" height="925" loading="lazy" alt="A phone, a laptop and a tablet in Ruina. A little book walks from one to the other"></picture><figcaption>When you’ve read on one device, a little book walks over and tells the others.</figcaption></figure>
+  </section>
+
   <section class="colors">
     <h2>Pick a color</h2>
     <p>Ruina has eighteen icons. Try them on this page.</p>
@@ -77,8 +82,8 @@
   <p class="story">Over the hill, past the last of the trees, somebody had left a light on.</p>
 </section>
 <footer>
-  <a class="get" href="https://github.com/RuinaReader/ruina/releases">Download the beta <small>On GitHub, for Android 6 and newer</small></a>
-  <p>A version for Linux is on the way. Ruina is free software under the <span class="lining">GPL 3</span> license. It grew out of LxReader, which grew out of CoolReader.</p>
+  <a class="get" href="https://github.com/RuinaReader/ruina/releases">Download the beta <small>For Android 6 and newer, and for Linux</small></a>
+  <p>Ruina is free software under the <span class="lining">GPL 3</span> license. It grew out of LxReader, which grew out of CoolReader.</p>
   <p class="links"><a href="https://github.com/RuinaReader/ruina">Source code</a> <a href="https://github.com/RuinaReader/ruina/issues">Report a problem</a> <button type="button" id="again">Replay the intro</button></p>
 </footer>
 

@@ -96,13 +96,17 @@ button:hover .stand, button:focus-visible .stand { transform: translateY(-10px) 
 .lid canvas + canvas { transform: rotateY(180deg); box-shadow: 0 0 0 7px var(--cloth), 0 20px 50px #0006; }
 
 .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 40px); }
-.shots figure { margin: 0; }
+.shots figure, .desk figure { margin: 0; }
 .shots img { display: block; width: 100%; height: auto; border-radius: clamp(14px, 1.8vw, 24px); }
 /* The reels turn at the speed they have in the app, the fuller one more slowly */
 .tape { position: relative; }
 .shots .wheel { position: absolute; left: 21.76%; top: 35.39%; width: 20%; border-radius: 0; margin-top: -10%; rotate: -74deg; animation: wind 11s linear infinite; }
 .shots .wheel + .wheel { left: 58.24%; rotate: 0deg; animation-duration: 9s; }
 @keyframes wind { to { transform: rotate(-360deg); } }
+/* Both pictures are equally high */
+.desk { display: grid; grid-template-columns: 1366fr 480fr; gap: clamp(20px, 3vw, 40px); }
+.desk img { display: block; width: 100%; height: auto; border-radius: clamp(8px, 1vw, 14px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-ground) 26%, transparent); }
+.desk picture img { border-radius: clamp(14px, 1.8vw, 24px); }
 figcaption { margin-top: .8em; font-style: italic; line-height: 1.35; text-wrap: pretty; }
 
 .colors p { margin: .4em 0 1.4em; }
@@ -123,6 +127,8 @@ footer .links { margin-top: .9em; }
   .shots figure { scroll-snap-align: start; }
 }
 @media (max-width: 760px) {
+  .desk { grid-template-columns: 1fr; row-gap: 34px; }
+  .desk figure + figure { width: min(74%, 300px); }
   .shelf { grid-template-columns: repeat(3, 1fr); row-gap: 34px; }
   .icons { grid-template-columns: repeat(6, 1fr); }
   .stories { height: 15%; }
